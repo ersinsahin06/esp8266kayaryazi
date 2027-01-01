@@ -3,193 +3,67 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Uzaktan Kayar Yazı &amp; Görsel Paneli</title>
+  <title>Yuvarlak Ekran Kontrol Paneli</title>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      max-width: 460px;
-      margin: 24px auto;
-      padding: 0 18px 28px;
-      background: #121212;
-      color: #f1f1f1;
+      max-width: 460px; margin: 24px auto; padding: 0 18px 28px;
+      background: #121212; color: #f1f1f1;
     }
     h2 { text-align: center; margin-bottom: 6px; }
-    .durum {
-      text-align: center;
-      font-size: 14px;
-      margin-bottom: 14px;
-      color: #ffc107;
-      font-weight: 500;
-    }
+    .durum { text-align: center; font-size: 14px; margin-bottom: 14px; color: #ffc107; font-weight: 500; }
     .hava-bandi {
-      text-align: center;
-      background: linear-gradient(135deg, #162436, #1c1c1e);
-      border: 1px solid #2a3f5f;
-      border-radius: 10px;
-      padding: 10px 14px;
-      margin-bottom: 16px;
-      font-size: 14px;
-      color: #90caf9;
-      font-weight: 500;
+      text-align: center; background: linear-gradient(135deg, #162436, #1c1c1e);
+      border: 1px solid #2a3f5f; border-radius: 10px; padding: 10px 14px;
+      margin-bottom: 16px; font-size: 14px; color: #90caf9; font-weight: 500;
     }
-    .kart {
-      background: #1c1c1e;
-      border: 1px solid #2c2c2e;
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
+    .kart { background: #1c1c1e; border: 1px solid #2c2c2e; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .kart-baslik { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: #9e9e9e; margin-bottom: 12px; }
+    input[type="text"], select {
+      width: 100%; padding: 11px; font-size: 15px; border-radius: 8px;
+      border: 1px solid #38383a; background: #121212; color: #fff;
     }
-    .kart-baslik {
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: #9e9e9e;
-      margin-bottom: 12px;
-    }
-    input[type="text"] {
-      width: 100%;
-      padding: 13px;
-      font-size: 16px;
-      border-radius: 8px;
-      border: 1px solid #38383a;
-      background: #121212;
-      color: #fff;
-      margin-bottom: 12px;
-    }
+    input[type="text"] { margin-bottom: 12px; }
     .gonder-btn {
-      width: 100%;
-      padding: 13px;
-      font-size: 16px;
-      font-weight: 700;
-      border: none;
-      border-radius: 8px;
-      background: #00c853;
-      color: #fff;
-      cursor: pointer;
+      width: 100%; padding: 13px; font-size: 16px; font-weight: 700;
+      border: none; border-radius: 8px; background: #00c853; color: #fff; cursor: pointer;
     }
     .gonder-btn.mavi { background: #1976d2; }
     .gonder-btn:disabled { background: #444; cursor: not-allowed; }
-    .gonder-btn:active:not(:disabled) { transform: scale(0.98); }
-    .son-mesaj {
-      margin-top: 12px;
-      font-size: 13px;
-      color: #b0b0b0;
-      word-break: break-word;
-    }
-    .buton-grubu {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-    .buton-grubu-2 {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-    .tam-genislik {
-      grid-column: span 2;
-    }
+    .son-mesaj { margin-top: 10px; font-size: 13px; color: #b0b0b0; word-break: break-word; }
+    .buton-grubu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .buton-grubu-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .tam-genislik { grid-column: span 2; }
     .kontrol-btn {
-      padding: 11px 6px;
-      font-size: 13px;
-      font-weight: 600;
-      border: 1px solid #38383a;
-      border-radius: 8px;
-      background: #262629;
-      color: #ddd;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
+      padding: 11px 6px; font-size: 13px; font-weight: 600;
+      border: 1px solid #38383a; border-radius: 8px; background: #262629; color: #ddd; cursor: pointer;
     }
     .kontrol-btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .kontrol-btn.aktif-oynat { background: #1b5e20; border-color: #00c853; color: #fff; }
     .kontrol-btn.aktif-duraklat { background: #7a4f01; border-color: #ffb300; color: #fff; }
     .kontrol-btn.aktif-durdur { background: #7f1d1d; border-color: #ff5252; color: #fff; }
     .kontrol-btn.aktif-mod { background: #0d47a1; border-color: #42a5f5; color: #fff; }
-    .slider-satir { margin-bottom: 16px; }
+    .slider-satir { margin-bottom: 14px; }
     .slider-satir:last-child { margin-bottom: 0; }
-    .slider-etiket {
-      display: flex;
-      justify-content: space-between;
-      font-size: 14px;
-      margin-bottom: 8px;
-    }
-    .deger-rozet {
-      background: #2c2c2e;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-weight: 700;
-      color: #69f0ae;
-    }
-    input[type="range"] {
-      width: 100%;
-      accent-color: #00c853;
-      cursor: pointer;
-    }
-    .ipucu {
-      font-size: 12px;
-      color: #888;
-      margin-top: 8px;
-    }
+    .slider-etiket { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; }
+    .deger-rozet { background: #2c2c2e; padding: 2px 8px; border-radius: 6px; font-weight: 700; color: #69f0ae; }
+    input[type="range"] { width: 100%; accent-color: #00c853; cursor: pointer; }
     .dosya-sec-label {
-      display: block;
-      width: 100%;
-      padding: 12px;
-      text-align: center;
-      border: 1px dashed #42a5f5;
-      border-radius: 8px;
-      background: #141b24;
-      color: #90caf9;
-      font-weight: 600;
-      font-size: 14px;
-      cursor: pointer;
-      margin-bottom: 12px;
+      display: block; width: 100%; padding: 12px; text-align: center;
+      border: 1px dashed #42a5f5; border-radius: 8px; background: #141b24;
+      color: #90caf9; font-weight: 600; font-size: 14px; cursor: pointer; margin-bottom: 12px;
     }
     .dosya-sec-label input { display: none; }
-    .onizleme-kapsayici {
-      display: flex;
-      justify-content: center;
-      margin: 10px 0 14px;
-    }
+    .onizleme-kapsayici { display: flex; justify-content: center; margin: 10px 0 14px; }
     #onizlemeCanvas {
-      width: 180px;
-      height: 180px;
-      border-radius: 50%;
-      border: 3px solid #2196f3;
-      background: #000;
-      box-shadow: 0 0 18px rgba(33, 150, 243, 0.25);
+      width: 180px; height: 180px; border-radius: 50%; border: 3px solid #2196f3;
+      background: #000; box-shadow: 0 0 18px rgba(33, 150, 243, 0.25);
     }
-    .secenek-satir {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    select {
-      width: 100%;
-      padding: 10px;
-      border-radius: 8px;
-      border: 1px solid #38383a;
-      background: #121212;
-      color: #fff;
-      font-size: 13px;
-    }
-    .ilerleme-dis {
-      width: 100%;
-      height: 10px;
-      background: #2c2c2e;
-      border-radius: 6px;
-      overflow: hidden;
-      margin-top: 10px;
-      display: none;
-    }
-    .ilerleme-ic {
-      width: 0%;
-      height: 100%;
-      background: #42a5f5;
-      transition: width 0.1s;
-    }
+    .secenek-satir { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .ilerleme-dis { width: 100%; height: 10px; background: #2c2c2e; border-radius: 6px; overflow: hidden; margin-top: 10px; display: none; }
+    .ilerleme-ic { width: 0%; height: 100%; background: #42a5f5; transition: width 0.1s; }
   </style>
 </head>
 <body>
@@ -198,16 +72,14 @@
   <div id="havaBilgi" class="hava-bandi">Hava durumu cihazdan bekleniyor...</div>
 
   <div class="kart">
-    <div class="kart-baslik">Fotoğraf veya Logo Gönder (240×240)</div>
+    <div class="kart-baslik">Fotoğraf veya Logo Gönder (Onaylı ACK Aktarım)</div>
     <label class="dosya-sec-label">
       📷 Galeriden Fotoğraf / Logo Seç
       <input type="file" id="resimInput" accept="image/*">
     </label>
-
     <div class="onizleme-kapsayici">
       <canvas id="onizlemeCanvas" width="240" height="240"></canvas>
     </div>
-
     <div class="secenek-satir">
       <select id="sigdirmaModu">
         <option value="cover">Fotoğraf (Doldur)</option>
@@ -218,20 +90,15 @@
         <option value="#ffffff">Zemin: Beyaz</option>
       </select>
     </div>
-
     <div class="slider-satir">
       <div class="slider-etiket">
         <span>JPEG Kalitesi</span>
-        <span id="kaliteDeger" class="deger-rozet">72%</span>
+        <span id="kaliteDeger" class="deger-rozet">68%</span>
       </div>
-      <input type="range" id="kaliteSlider" min="40" max="85" value="72">
+      <input type="range" id="kaliteSlider" min="40" max="85" value="68">
     </div>
-
     <button id="resimGonderBtn" class="gonder-btn mavi" onclick="resimGonder()" disabled>GÖRSELİ EKRANA GÖNDER</button>
-
-    <div id="ilerlemeDis" class="ilerleme-dis">
-      <div id="ilerlemeIc" class="ilerleme-ic"></div>
-    </div>
+    <div id="ilerlemeDis" class="ilerleme-dis"><div id="ilerlemeIc" class="ilerleme-ic"></div></div>
     <div id="resimDurum" class="son-mesaj">Henüz yeni görsel seçilmedi.</div>
   </div>
 
@@ -264,28 +131,16 @@
 
   <div class="kart">
     <div class="kart-baslik">Ekran Ayarları</div>
-
     <div class="slider-satir">
-      <div class="slider-etiket">
-        <span>Slayt Geçiş Süresi</span>
-        <span id="slaytDeger" class="deger-rozet">10 sn</span>
-      </div>
+      <div class="slider-etiket"><span>Slayt Geçiş Süresi</span><span id="slaytDeger" class="deger-rozet">10 sn</span></div>
       <input type="range" id="slaytSlider" min="3" max="60" value="10" disabled>
     </div>
-
     <div class="slider-satir">
-      <div class="slider-etiket">
-        <span>Kayma Hızı</span>
-        <span id="hizDeger" class="deger-rozet">7 / 10</span>
-      </div>
+      <div class="slider-etiket"><span>Kayma Hızı</span><span id="hizDeger" class="deger-rozet">7 / 10</span></div>
       <input type="range" id="hizSlider" min="1" max="10" value="7" disabled>
     </div>
-
     <div class="slider-satir">
-      <div class="slider-etiket">
-        <span>Metin / Kadran Parlaklığı</span>
-        <span id="parlaklikDeger" class="deger-rozet">12 / 15</span>
-      </div>
+      <div class="slider-etiket"><span>Metin / Kadran Parlaklığı</span><span id="parlaklikDeger" class="deger-rozet">12 / 15</span></div>
       <input type="range" id="parlaklikSlider" min="0" max="15" value="12" disabled>
     </div>
   </div>
@@ -302,39 +157,23 @@
     const TOPIC_RESIM_BASLA = "ersinsahinkanal/resim/basla";
     const TOPIC_RESIM_PARCA = "ersinsahinkanal/resim/parca";
     const TOPIC_RESIM_BITIR = "ersinsahinkanal/resim/bitir";
+    const TOPIC_RESIM_ACK   = "ersinsahinkanal/resim/ack";
     const TOPIC_RESIM_DURUM = "ersinsahinkanal/resim/durum";
 
-    const durumEl        = document.getElementById("durum");
-    const havaEl         = document.getElementById("havaBilgi");
-    const kutuEl         = document.getElementById("mesajKutusu");
-    const gonderBtn      = document.getElementById("gonderBtn");
-    const sonEl          = document.getElementById("sonMesaj");
-    const btnModDongu    = document.getElementById("btnModDongu");
-    const btnModSaat     = document.getElementById("btnModSaat");
-    const btnModMesaj    = document.getElementById("btnModMesaj");
-    const btnModResim    = document.getElementById("btnModResim");
-    const btnModSlayt    = document.getElementById("btnModSlayt");
-    const btnOynat       = document.getElementById("btnOynat");
-    const btnDuraklat    = document.getElementById("btnDuraklat");
-    const btnDurdur      = document.getElementById("btnDurdur");
-    const slaytSlider    = document.getElementById("slaytSlider");
-    const slaytDeger     = document.getElementById("slaytDeger");
-    const hizSlider      = document.getElementById("hizSlider");
-    const hizDeger       = document.getElementById("hizDeger");
-    const parlSlider     = document.getElementById("parlaklikSlider");
-    const parlDeger      = document.getElementById("parlaklikDeger");
-
-    const resimInput     = document.getElementById("resimInput");
-    const canvas         = document.getElementById("onizlemeCanvas");
-    const ctx            = canvas.getContext("2d");
-    const sigdirmaModu   = document.getElementById("sigdirmaModu");
-    const arkaPlanRenk   = document.getElementById("arkaPlanRenk");
-    const kaliteSlider   = document.getElementById("kaliteSlider");
-    const kaliteDeger    = document.getElementById("kaliteDeger");
-    const resimGonderBtn = document.getElementById("resimGonderBtn");
-    const resimDurumEl   = document.getElementById("resimDurum");
-    const ilerlemeDis    = document.getElementById("ilerlemeDis");
-    const ilerlemeIc     = document.getElementById("ilerlemeIc");
+    const $ = (id) => document.getElementById(id);
+    const durumEl = $("durum"), havaEl = $("havaBilgi"), kutuEl = $("mesajKutusu");
+    const gonderBtn = $("gonderBtn"), sonEl = $("sonMesaj");
+    const btnModDongu = $("btnModDongu"), btnModSaat = $("btnModSaat"), btnModMesaj = $("btnModMesaj");
+    const btnModResim = $("btnModResim"), btnModSlayt = $("btnModSlayt");
+    const btnOynat = $("btnOynat"), btnDuraklat = $("btnDuraklat"), btnDurdur = $("btnDurdur");
+    const slaytSlider = $("slaytSlider"), slaytDeger = $("slaytDeger");
+    const hizSlider = $("hizSlider"), hizDeger = $("hizDeger");
+    const parlSlider = $("parlaklikSlider"), parlDeger = $("parlaklikDeger");
+    const resimInput = $("resimInput"), canvas = $("onizlemeCanvas"), ctx = canvas.getContext("2d");
+    const sigdirmaModu = $("sigdirmaModu"), arkaPlanRenk = $("arkaPlanRenk");
+    const kaliteSlider = $("kaliteSlider"), kaliteDeger = $("kaliteDeger");
+    const resimGonderBtn = $("resimGonderBtn"), resimDurumEl = $("resimDurum");
+    const ilerlemeDis = $("ilerlemeDis"), ilerlemeIc = $("ilerlemeIc");
 
     const kontroller = [
       gonderBtn, btnModDongu, btnModSaat, btnModMesaj, btnModResim, btnModSlayt,
@@ -342,18 +181,12 @@
     ];
     const decoder = new TextDecoder("utf-8");
 
-    let aktifDurum     = "OYNAT";
-    let aktifMod       = "DONGU";
-    let seciliGorsel   = null;
-    let hazirBase64    = "";
-    let hazirBayt      = 0;
-    let aktarimSuruyor = false;
+    let aktifDurum = "OYNAT", aktifMod = "DONGU";
+    let seciliGorsel = null, hazirBase64 = "", hazirBayt = 0, aktarimSuruyor = false;
+    let ackCozucu = null, ackBeklenen = null;
 
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, 240, 240);
-    ctx.fillStyle = "#666";
-    ctx.font = "15px sans-serif";
-    ctx.textAlign = "center";
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, 240, 240);
+    ctx.fillStyle = "#666"; ctx.font = "15px sans-serif"; ctx.textAlign = "center";
     ctx.fillText("240×240 Önizleme", 120, 125);
 
     const client = mqtt.connect(MQTT_BROKER);
@@ -381,36 +214,26 @@
 
     function onizlemeGuncelle() {
       if (!seciliGorsel) return;
-
-      const bg   = arkaPlanRenk.value;
-      const mod  = sigdirmaModu.value;
-      const qual = Number(kaliteSlider.value) / 100;
-
-      ctx.fillStyle = bg;
+      ctx.fillStyle = arkaPlanRenk.value;
       ctx.fillRect(0, 0, 240, 240);
 
-      if (mod === "cover") {
+      if (sigdirmaModu.value === "cover") {
         const oran = Math.max(240 / seciliGorsel.width, 240 / seciliGorsel.height);
-        const w = seciliGorsel.width * oran;
-        const h = seciliGorsel.height * oran;
+        const w = seciliGorsel.width * oran, h = seciliGorsel.height * oran;
         ctx.drawImage(seciliGorsel, (240 - w) / 2, (240 - h) / 2, w, h);
       } else {
-        const hedef = 176;
-        const oran = Math.min(hedef / seciliGorsel.width, hedef / seciliGorsel.height);
-        const w = seciliGorsel.width * oran;
-        const h = seciliGorsel.height * oran;
+        const oran = Math.min(176 / seciliGorsel.width, 176 / seciliGorsel.height);
+        const w = seciliGorsel.width * oran, h = seciliGorsel.height * oran;
         ctx.drawImage(seciliGorsel, (240 - w) / 2, (240 - h) / 2, w, h);
       }
 
-      const dataUrl = canvas.toDataURL("image/jpeg", qual);
+      const dataUrl = canvas.toDataURL("image/jpeg", Number(kaliteSlider.value) / 100);
       hazirBase64 = dataUrl.split(",")[1];
-      let pad = 0;
-      if (hazirBase64.endsWith("==")) pad = 2;
-      else if (hazirBase64.endsWith("=")) pad = 1;
+      let pad = hazirBase64.endsWith("==") ? 2 : (hazirBase64.endsWith("=") ? 1 : 0);
       hazirBayt = (hazirBase64.length * 3) / 4 - pad;
 
-      const paketSayisi = Math.ceil(hazirBase64.length / 1024);
-      resimDurumEl.textContent = `Gönderime hazır: ${(hazirBayt / 1024).toFixed(1)} KB (${paketSayisi} paket)`;
+      const paketSayisi = Math.ceil(hazirBase64.length / 600);
+      resimDurumEl.textContent = `Gönderime hazır: ${(hazirBayt / 1024).toFixed(1)} KB (${paketSayisi} onaylı paket)`;
       resimGonderBtn.disabled = !(client.connected && !aktarimSuruyor);
     }
 
@@ -420,10 +243,7 @@
       const okuyucu = new FileReader();
       okuyucu.onload = (ev) => {
         const img = new Image();
-        img.onload = () => {
-          seciliGorsel = img;
-          onizlemeGuncelle();
-        };
+        img.onload = () => { seciliGorsel = img; onizlemeGuncelle(); };
         img.src = ev.target.result;
       };
       okuyucu.readAsDataURL(dosya);
@@ -436,7 +256,34 @@
       onizlemeGuncelle();
     });
 
-    const bekle = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+    function ackBekle(beklenen, timeoutMs = 2500) {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          if (ackBeklenen === beklenen) { ackCozucu = null; ackBeklenen = null; }
+          reject(new Error("Zaman aşımı (" + beklenen + ")"));
+        }, timeoutMs);
+        ackBeklenen = beklenen;
+        ackCozucu = (gelen) => {
+          clearTimeout(timer);
+          ackCozucu = null;
+          ackBeklenen = null;
+          if (gelen.startsWith("ERR:")) reject(new Error(gelen));
+          else resolve(gelen);
+        };
+      });
+    }
+
+    async function gonderVeOnayAl(topic, payload, beklenenAck, maxDeneme = 4) {
+      for (let d = 1; d <= maxDeneme; d++) {
+        const bekleme = ackBekle(beklenenAck, 2500);
+        client.publish(topic, payload, { retain: false });
+        try {
+          return await bekleme;
+        } catch (err) {
+          if (err.message.startsWith("ERR:") || d === maxDeneme) throw err;
+        }
+      }
+    }
 
     async function resimGonder() {
       if (!client.connected || !hazirBase64 || aktarimSuruyor) return;
@@ -445,27 +292,30 @@
       resimGonderBtn.disabled = true;
       ilerlemeDis.style.display = "block";
       ilerlemeIc.style.width = "0%";
-      resimDurumEl.textContent = "Görsel cihaza aktarılıyor...";
+      resimDurumEl.textContent = "Cihazdan READY onayı bekleniyor...";
 
       try {
-        const parcaBoyutu = 1024;
+        const parcaBoyutu = 600; // 4'ün katı Base64 = 450 ham bayt
         const toplamParca = Math.ceil(hazirBase64.length / parcaBoyutu);
 
-        client.publish(TOPIC_RESIM_BASLA, String(hazirBayt), { retain: false });
-        await bekle(150);
+        await gonderVeOnayAl(TOPIC_RESIM_BASLA, String(hazirBayt), "READY", 3);
 
         for (let i = 0; i < toplamParca; i++) {
           const parca = hazirBase64.slice(i * parcaBoyutu, (i + 1) * parcaBoyutu);
-          client.publish(TOPIC_RESIM_PARCA, parca, { retain: false });
+          await gonderVeOnayAl(TOPIC_RESIM_PARCA, i + ":" + parca, "OK:" + i, 4);
           const yuzde = Math.round(((i + 1) / toplamParca) * 100);
           ilerlemeIc.style.width = yuzde + "%";
-          resimDurumEl.textContent = `Gönderiliyor: %${yuzde} (${i + 1}/${toplamParca})`;
-          await bekle(85);
+          resimDurumEl.textContent = `Onaylı aktarım: %${yuzde} (${i + 1}/${toplamParca})`;
         }
 
-        await bekle(120);
-        client.publish(TOPIC_RESIM_BITIR, String(hazirBayt), { retain: false });
-        resimDurumEl.textContent = "Cihaz doğrulama ve çizim yapıyor...";
+        await gonderVeOnayAl(TOPIC_RESIM_BITIR, String(hazirBayt), "DONE", 3);
+        resimDurumEl.textContent = `Tamamlandı! Yeni görsel ekranda (${(hazirBayt / 1024).toFixed(1)} KB)`;
+      } catch (err) {
+        if (err.message.includes("READY")) {
+          resimDurumEl.textContent = "Cihaz READY yanıtı vermedi. NodeMCU'da onaylı (ACK) kodun yüklü olduğundan emin olun.";
+        } else {
+          resimDurumEl.textContent = "Aktarım hatası: " + err.message;
+        }
       } finally {
         aktarimSuruyor = false;
         resimGonderBtn.disabled = !client.connected;
@@ -478,109 +328,50 @@
       kontrolleriAyarla(true);
       durumButonGuncelle(aktifDurum);
       modButonGuncelle(aktifMod);
-
       client.subscribe([
         TOPIC_MESAJ, TOPIC_HIZ, TOPIC_PARLAKLIK, TOPIC_DURUM,
-        TOPIC_MOD, TOPIC_SLAYT_SURE, TOPIC_HAVA, TOPIC_RESIM_DURUM
+        TOPIC_MOD, TOPIC_SLAYT_SURE, TOPIC_HAVA, TOPIC_RESIM_ACK, TOPIC_RESIM_DURUM
       ]);
     });
 
     client.on("message", (topic, payload) => {
       const veri = decoder.decode(payload).trim();
 
-      if (topic === TOPIC_MESAJ) {
-        sonEl.textContent = "Ekrandaki güncel mesaj: " + veri;
-      } else if (topic === TOPIC_HAVA) {
-        havaEl.textContent = veri;
-      } else if (topic === TOPIC_HIZ) {
-        hizSlider.value = veri;
-        hizDeger.textContent = veri + " / 10";
-      } else if (topic === TOPIC_PARLAKLIK) {
-        parlSlider.value = veri;
-        parlDeger.textContent = veri + " / 15";
-      } else if (topic === TOPIC_SLAYT_SURE) {
-        slaytSlider.value = veri;
-        slaytDeger.textContent = veri + " sn";
-      } else if (topic === TOPIC_DURUM) {
-        durumButonGuncelle(veri);
-      } else if (topic === TOPIC_MOD) {
-        modButonGuncelle(veri);
-      } else if (topic === TOPIC_RESIM_DURUM) {
-        resimDurumEl.textContent = "Cihaz: " + veri;
-        if (veri.startsWith("Ekranda")) {
-          ilerlemeIc.style.width = "100%";
-        }
+      if (topic === TOPIC_RESIM_ACK) {
+        if (ackCozucu && (veri === ackBeklenen || veri.startsWith("ERR:"))) ackCozucu(veri);
+        return;
       }
+      if (topic === TOPIC_MESAJ) sonEl.textContent = "Ekrandaki güncel mesaj: " + veri;
+      else if (topic === TOPIC_HAVA) havaEl.textContent = veri;
+      else if (topic === TOPIC_HIZ) { hizSlider.value = veri; hizDeger.textContent = veri + " / 10"; }
+      else if (topic === TOPIC_PARLAKLIK) { parlSlider.value = veri; parlDeger.textContent = veri + " / 15"; }
+      else if (topic === TOPIC_SLAYT_SURE) { slaytSlider.value = veri; slaytDeger.textContent = veri + " sn"; }
+      else if (topic === TOPIC_DURUM) durumButonGuncelle(veri);
+      else if (topic === TOPIC_MOD) modButonGuncelle(veri);
+      else if (topic === TOPIC_RESIM_DURUM) resimDurumEl.textContent = "Cihaz: " + veri;
     });
 
-    client.on("reconnect", () => {
-      durumEl.textContent = "Yeniden bağlanılıyor...";
-      durumEl.style.color = "#ffc107";
-      kontrolleriAyarla(false);
-    });
-
-    client.on("error", () => {
-      durumEl.textContent = "Bağlantı Hatası!";
-      durumEl.style.color = "#ff5252";
-      kontrolleriAyarla(false);
-    });
+    client.on("reconnect", () => { durumEl.textContent = "Yeniden bağlanılıyor..."; durumEl.style.color = "#ffc107"; kontrolleriAyarla(false); });
+    client.on("error", () => { durumEl.textContent = "Bağlantı Hatası!"; durumEl.style.color = "#ff5252"; kontrolleriAyarla(false); });
 
     function mesajGonder() {
       const metin = kutuEl.value.trim();
       if (!metin || !client.connected) return;
-
       client.publish(TOPIC_MESAJ, metin, { retain: true });
-      if (aktifMod === "SAAT_HAVA" || aktifMod === "RESIM" || aktifMod === "SLAYT") {
-        modGonder("DONGU");
-      }
-      if (aktifDurum !== "OYNAT") {
-        durumGonder("OYNAT");
-      }
+      if (aktifMod === "SAAT_HAVA" || aktifMod === "RESIM" || aktifMod === "SLAYT") modGonder("DONGU");
+      if (aktifDurum !== "OYNAT") durumGonder("OYNAT");
       kutuEl.value = "";
     }
+    function modGonder(yeniMod) { if (!client.connected) return; modButonGuncelle(yeniMod); client.publish(TOPIC_MOD, yeniMod, { retain: true }); }
+    function durumGonder(yeniDurum) { if (!client.connected) return; durumButonGuncelle(yeniDurum); client.publish(TOPIC_DURUM, yeniDurum, { retain: true }); }
 
-    function modGonder(yeniMod) {
-      if (!client.connected) return;
-      modButonGuncelle(yeniMod);
-      client.publish(TOPIC_MOD, yeniMod, { retain: true });
-    }
-
-    function durumGonder(yeniDurum) {
-      if (!client.connected) return;
-      durumButonGuncelle(yeniDurum);
-      client.publish(TOPIC_DURUM, yeniDurum, { retain: true });
-    }
-
-    slaytSlider.addEventListener("input", () => {
-      slaytDeger.textContent = slaytSlider.value + " sn";
-    });
-    slaytSlider.addEventListener("change", () => {
-      if (client.connected) {
-        client.publish(TOPIC_SLAYT_SURE, slaytSlider.value, { retain: true });
-      }
-    });
-
-    hizSlider.addEventListener("input", () => {
-      hizDeger.textContent = hizSlider.value + " / 10";
-    });
-    hizSlider.addEventListener("change", () => {
-      if (client.connected) {
-        client.publish(TOPIC_HIZ, hizSlider.value, { retain: true });
-      }
-    });
-
-    parlSlider.addEventListener("input", () => {
-      parlDeger.textContent = parlSlider.value + " / 15";
-    });
-    parlSlider.addEventListener("change", () => {
-      if (client.connected) {
-        client.publish(TOPIC_PARLAKLIK, parlSlider.value, { retain: true });
-      }
-    });
-
-    kutuEl.addEventListener("keypress", (e) => {
-      if (e.key === "Enter") mesajGonder();
-    });
+    slaytSlider.addEventListener("input", () => slaytDeger.textContent = slaytSlider.value + " sn");
+    slaytSlider.addEventListener("change", () => { if (client.connected) client.publish(TOPIC_SLAYT_SURE, slaytSlider.value, { retain: true }); });
+    hizSlider.addEventListener("input", () => hizDeger.textContent = hizSlider.value + " / 10");
+    hizSlider.addEventListener("change", () => { if (client.connected) client.publish(TOPIC_HIZ, hizSlider.value, { retain: true }); });
+    parlSlider.addEventListener("input", () => parlDeger.textContent = parlSlider.value + " / 15");
+    parlSlider.addEventListener("change", () => { if (client.connected) client.publish(TOPIC_PARLAKLIK, parlSlider.value, { retain: true }); });
+    kutuEl.addEventListener("keypress", (e) => { if (e.key === "Enter") mesajGonder(); });
   </script>
 </body>
 </html>
