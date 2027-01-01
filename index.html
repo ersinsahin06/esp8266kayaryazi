@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Uzaktan Kayar Yazı Paneli</title>
+  <title>Uzaktan Kayar Yazı &amp; Görsel Paneli</title>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     * { box-sizing: border-box; }
@@ -11,7 +11,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       max-width: 460px;
       margin: 24px auto;
-      padding: 0 18px 24px;
+      padding: 0 18px 28px;
       background: #121212;
       color: #f1f1f1;
     }
@@ -69,6 +69,7 @@
       color: #fff;
       cursor: pointer;
     }
+    .gonder-btn.mavi { background: #1976d2; }
     .gonder-btn:disabled { background: #444; cursor: not-allowed; }
     .gonder-btn:active:not(:disabled) { transform: scale(0.98); }
     .son-mesaj {
@@ -80,6 +81,11 @@
     .buton-grubu {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .buton-grubu-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
     }
     .kontrol-btn {
@@ -121,14 +127,110 @@
     .ipucu {
       font-size: 12px;
       color: #888;
-      margin-top: 6px;
+      margin-top: 8px;
+    }
+    .dosya-sec-label {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      text-align: center;
+      border: 1px dashed #42a5f5;
+      border-radius: 8px;
+      background: #141b24;
+      color: #90caf9;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+    .dosya-sec-label input { display: none; }
+    .onizleme-kapsayici {
+      display: flex;
+      justify-content: center;
+      margin: 10px 0 14px;
+    }
+    #onizlemeCanvas {
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      border: 3px solid #2196f3;
+      background: #000;
+      box-shadow: 0 0 18px rgba(33, 150, 243, 0.25);
+    }
+    .secenek-satir {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #38383a;
+      background: #121212;
+      color: #fff;
+      font-size: 13px;
+    }
+    .ilerleme-dis {
+      width: 100%;
+      height: 10px;
+      background: #2c2c2e;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-top: 10px;
+      display: none;
+    }
+    .ilerleme-ic {
+      width: 0%;
+      height: 100%;
+      background: #42a5f5;
+      transition: width 0.1s;
     }
   </style>
 </head>
 <body>
-  <h2>LED Matrix Kayar Yazı</h2>
+  <h2>Yuvarlak Ekran Kontrol Paneli</h2>
   <div id="durum" class="durum">Buluta bağlanılıyor...</div>
   <div id="havaBilgi" class="hava-bandi">Hava durumu cihazdan bekleniyor...</div>
+
+  <div class="kart">
+    <div class="kart-baslik">Fotoğraf veya Logo Gönder (240×240)</div>
+    <label class="dosya-sec-label">
+      📷 Galeriden Fotoğraf / Logo Seç
+      <input type="file" id="resimInput" accept="image/*">
+    </label>
+
+    <div class="onizleme-kapsayici">
+      <canvas id="onizlemeCanvas" width="240" height="240"></canvas>
+    </div>
+
+    <div class="secenek-satir">
+      <select id="sigdirmaModu">
+        <option value="cover">Fotoğraf (Doldur)</option>
+        <option value="contain">Logo (Sığdır)</option>
+      </select>
+      <select id="arkaPlanRenk">
+        <option value="#000000">Zemin: Siyah</option>
+        <option value="#ffffff">Zemin: Beyaz</option>
+      </select>
+    </div>
+
+    <div class="slider-satir">
+      <div class="slider-etiket">
+        <span>JPEG Kalitesi</span>
+        <span id="kaliteDeger" class="deger-rozet">72%</span>
+      </div>
+      <input type="range" id="kaliteSlider" min="40" max="85" value="72">
+    </div>
+
+    <button id="resimGonderBtn" class="gonder-btn mavi" onclick="resimGonder()" disabled>GÖRSELİ EKRANA GÖNDER</button>
+
+    <div id="ilerlemeDis" class="ilerleme-dis">
+      <div id="ilerlemeIc" class="ilerleme-ic"></div>
+    </div>
+    <div id="resimDurum" class="son-mesaj">Henüz yeni görsel seçilmedi.</div>
+  </div>
 
   <div class="kart">
     <div class="kart-baslik">Mesaj Gönder</div>
@@ -138,13 +240,13 @@
   </div>
 
   <div class="kart">
-    <div class="kart-baslik">Gösterim Modu (Saat, Tarih &amp; Hava)</div>
-    <div class="buton-grubu">
+    <div class="kart-baslik">Gösterim Modu</div>
+    <div class="buton-grubu-2">
       <button id="btnModDongu" class="kontrol-btn" onclick="modGonder('DONGU')" disabled>Döngü</button>
       <button id="btnModSaat" class="kontrol-btn" onclick="modGonder('SAAT_HAVA')" disabled>Saat &amp; Hava</button>
       <button id="btnModMesaj" class="kontrol-btn" onclick="modGonder('MESAJ')" disabled>Sadece Mesaj</button>
+      <button id="btnModResim" class="kontrol-btn" onclick="modGonder('RESIM')" disabled>🖼 Kayıtlı Görsel</button>
     </div>
-    <div class="ipucu">Döngü modu sırayla mesaj, saat, tarih ve hava durumunu gösterir.</div>
   </div>
 
   <div class="kart">
@@ -169,51 +271,81 @@
 
     <div class="slider-satir">
       <div class="slider-etiket">
-        <span>Parlaklık</span>
-        <span id="parlaklikDeger" class="deger-rozet">3 / 15</span>
+        <span>Metin / Kadran Parlaklığı</span>
+        <span id="parlaklikDeger" class="deger-rozet">12 / 15</span>
       </div>
-      <input type="range" id="parlaklikSlider" min="0" max="15" value="3" disabled>
-      <div class="ipucu">USB beslemesinde 2–6 arası parlaklık en kararlı çalışmayı sağlar.</div>
+      <input type="range" id="parlaklikSlider" min="0" max="15" value="12" disabled>
     </div>
   </div>
 
   <script>
-    const MQTT_BROKER     = "wss://broker.emqx.io:8084/mqtt";
-    const TOPIC_MESAJ     = "ersinsahinkanal";
-    const TOPIC_HIZ       = "ersinsahinkanal/hiz";
-    const TOPIC_PARLAKLIK = "ersinsahinkanal/parlaklik";
-    const TOPIC_DURUM     = "ersinsahinkanal/durum";
-    const TOPIC_MOD       = "ersinsahinkanal/mod";
-    const TOPIC_HAVA      = "ersinsahinkanal/hava";
+    const MQTT_BROKER       = "wss://broker.emqx.io:8084/mqtt";
+    const TOPIC_MESAJ       = "ersinsahinkanal";
+    const TOPIC_HIZ         = "ersinsahinkanal/hiz";
+    const TOPIC_PARLAKLIK   = "ersinsahinkanal/parlaklik";
+    const TOPIC_DURUM       = "ersinsahinkanal/durum";
+    const TOPIC_MOD         = "ersinsahinkanal/mod";
+    const TOPIC_HAVA        = "ersinsahinkanal/hava";
+    const TOPIC_RESIM_BASLA = "ersinsahinkanal/resim/basla";
+    const TOPIC_RESIM_PARCA = "ersinsahinkanal/resim/parca";
+    const TOPIC_RESIM_BITIR = "ersinsahinkanal/resim/bitir";
+    const TOPIC_RESIM_DURUM = "ersinsahinkanal/resim/durum";
 
-    const durumEl      = document.getElementById("durum");
-    const havaEl       = document.getElementById("havaBilgi");
-    const kutuEl       = document.getElementById("mesajKutusu");
-    const gonderBtn    = document.getElementById("gonderBtn");
-    const sonEl        = document.getElementById("sonMesaj");
-    const btnModDongu  = document.getElementById("btnModDongu");
-    const btnModSaat   = document.getElementById("btnModSaat");
-    const btnModMesaj  = document.getElementById("btnModMesaj");
-    const btnOynat     = document.getElementById("btnOynat");
-    const btnDuraklat  = document.getElementById("btnDuraklat");
-    const btnDurdur    = document.getElementById("btnDurdur");
-    const hizSlider    = document.getElementById("hizSlider");
-    const hizDeger     = document.getElementById("hizDeger");
-    const parlSlider   = document.getElementById("parlaklikSlider");
-    const parlDeger    = document.getElementById("parlaklikDeger");
+    const durumEl        = document.getElementById("durum");
+    const havaEl         = document.getElementById("havaBilgi");
+    const kutuEl         = document.getElementById("mesajKutusu");
+    const gonderBtn      = document.getElementById("gonderBtn");
+    const sonEl          = document.getElementById("sonMesaj");
+    const btnModDongu    = document.getElementById("btnModDongu");
+    const btnModSaat     = document.getElementById("btnModSaat");
+    const btnModMesaj    = document.getElementById("btnModMesaj");
+    const btnModResim    = document.getElementById("btnModResim");
+    const btnOynat       = document.getElementById("btnOynat");
+    const btnDuraklat    = document.getElementById("btnDuraklat");
+    const btnDurdur      = document.getElementById("btnDurdur");
+    const hizSlider      = document.getElementById("hizSlider");
+    const hizDeger       = document.getElementById("hizDeger");
+    const parlSlider     = document.getElementById("parlaklikSlider");
+    const parlDeger      = document.getElementById("parlaklikDeger");
+
+    const resimInput     = document.getElementById("resimInput");
+    const canvas         = document.getElementById("onizlemeCanvas");
+    const ctx            = canvas.getContext("2d");
+    const sigdirmaModu   = document.getElementById("sigdirmaModu");
+    const arkaPlanRenk   = document.getElementById("arkaPlanRenk");
+    const kaliteSlider   = document.getElementById("kaliteSlider");
+    const kaliteDeger    = document.getElementById("kaliteDeger");
+    const resimGonderBtn = document.getElementById("resimGonderBtn");
+    const resimDurumEl   = document.getElementById("resimDurum");
+    const ilerlemeDis    = document.getElementById("ilerlemeDis");
+    const ilerlemeIc     = document.getElementById("ilerlemeIc");
 
     const kontroller = [
-      gonderBtn, btnModDongu, btnModSaat, btnModMesaj,
+      gonderBtn, btnModDongu, btnModSaat, btnModMesaj, btnModResim,
       btnOynat, btnDuraklat, btnDurdur, hizSlider, parlSlider
     ];
     const decoder = new TextDecoder("utf-8");
-    let aktifDurum = "OYNAT";
-    let aktifMod   = "DONGU";
+
+    let aktifDurum    = "OYNAT";
+    let aktifMod      = "DONGU";
+    let seciliGorsel  = null;
+    let hazirBase64   = "";
+    let hazirBayt     = 0;
+    let aktarimSuruyor = false;
+
+    // Başlangıç boş önizleme
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, 240, 240);
+    ctx.fillStyle = "#666";
+    ctx.font = "15px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("240×240 Önizleme", 120, 125);
 
     const client = mqtt.connect(MQTT_BROKER);
 
     function kontrolleriAyarla(aktif) {
       kontroller.forEach(el => el.disabled = !aktif);
+      resimGonderBtn.disabled = !(aktif && hazirBase64.length > 0 && !aktarimSuruyor);
     }
 
     function durumButonGuncelle(durum) {
@@ -228,6 +360,101 @@
       btnModDongu.className = "kontrol-btn" + (aktifMod === "DONGU" ? " aktif-mod" : "");
       btnModSaat.className  = "kontrol-btn" + (aktifMod === "SAAT_HAVA" ? " aktif-mod" : "");
       btnModMesaj.className = "kontrol-btn" + (aktifMod === "MESAJ" ? " aktif-mod" : "");
+      btnModResim.className = "kontrol-btn" + (aktifMod === "RESIM" ? " aktif-mod" : "");
+    }
+
+    function onizlemeGuncelle() {
+      if (!seciliGorsel) return;
+
+      const bg   = arkaPlanRenk.value;
+      const mod  = sigdirmaModu.value;
+      const qual = Number(kaliteSlider.value) / 100;
+
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 240, 240);
+
+      if (mod === "cover") {
+        const oran = Math.max(240 / seciliGorsel.width, 240 / seciliGorsel.height);
+        const w = seciliGorsel.width * oran;
+        const h = seciliGorsel.height * oran;
+        ctx.drawImage(seciliGorsel, (240 - w) / 2, (240 - h) / 2, w, h);
+      } else {
+        // Yuvarlak çerçevenin köşeleri kesmemesi için 176x176 güvenli kare içine sığdır
+        const hedef = 176;
+        const oran = Math.min(hedef / seciliGorsel.width, hedef / seciliGorsel.height);
+        const w = seciliGorsel.width * oran;
+        const h = seciliGorsel.height * oran;
+        ctx.drawImage(seciliGorsel, (240 - w) / 2, (240 - h) / 2, w, h);
+      }
+
+      const dataUrl = canvas.toDataURL("image/jpeg", qual);
+      hazirBase64 = dataUrl.split(",")[1];
+      let pad = 0;
+      if (hazirBase64.endsWith("==")) pad = 2;
+      else if (hazirBase64.endsWith("=")) pad = 1;
+      hazirBayt = (hazirBase64.length * 3) / 4 - pad;
+
+      const paketSayisi = Math.ceil(hazirBase64.length / 1024);
+      resimDurumEl.textContent = `Gönderime hazır: ${(hazirBayt / 1024).toFixed(1)} KB (${paketSayisi} paket)`;
+      resimGonderBtn.disabled = !(client.connected && !aktarimSuruyor);
+    }
+
+    resimInput.addEventListener("change", (e) => {
+      const dosya = e.target.files[0];
+      if (!dosya) return;
+      const okuyucu = new FileReader();
+      okuyucu.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          seciliGorsel = img;
+          onizlemeGuncelle();
+        };
+        img.src = ev.target.result;
+      };
+      okuyucu.readAsDataURL(dosya);
+    });
+
+    sigdirmaModu.addEventListener("change", onizlemeGuncelle);
+    arkaPlanRenk.addEventListener("change", onizlemeGuncelle);
+    kaliteSlider.addEventListener("input", () => {
+      kaliteDeger.textContent = kaliteSlider.value + "%";
+      onizlemeGuncelle();
+    });
+
+    const bekle = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+    async function resimGonder() {
+      if (!client.connected || !hazirBase64 || aktarimSuruyor) return;
+
+      aktarimSuruyor = true;
+      resimGonderBtn.disabled = true;
+      ilerlemeDis.style.display = "block";
+      ilerlemeIc.style.width = "0%";
+      resimDurumEl.textContent = "Görsel cihaza aktarılıyor...";
+
+      try {
+        const parcaBoyutu = 1024; // 4'ün katı Base64 karakteri (768 bayt)
+        const toplamParca = Math.ceil(hazirBase64.length / parcaBoyutu);
+
+        client.publish(TOPIC_RESIM_BASLA, String(hazirBayt), { retain: false });
+        await bekle(150);
+
+        for (let i = 0; i < toplamParca; i++) {
+          const parca = hazirBase64.slice(i * parcaBoyutu, (i + 1) * parcaBoyutu);
+          client.publish(TOPIC_RESIM_PARCA, parca, { retain: false });
+          const yuzde = Math.round(((i + 1) / toplamParca) * 100);
+          ilerlemeIc.style.width = yuzde + "%";
+          resimDurumEl.textContent = `Gönderiliyor: %${yuzde} (${i + 1}/${toplamParca})`;
+          await bekle(85);
+        }
+
+        await bekle(120);
+        client.publish(TOPIC_RESIM_BITIR, String(hazirBayt), { retain: false });
+        resimDurumEl.textContent = "Cihaz doğrulama ve çizim yapıyor...";
+      } finally {
+        aktarimSuruyor = false;
+        resimGonderBtn.disabled = !client.connected;
+      }
     }
 
     client.on("connect", () => {
@@ -237,7 +464,10 @@
       durumButonGuncelle(aktifDurum);
       modButonGuncelle(aktifMod);
 
-      client.subscribe([TOPIC_MESAJ, TOPIC_HIZ, TOPIC_PARLAKLIK, TOPIC_DURUM, TOPIC_MOD, TOPIC_HAVA]);
+      client.subscribe([
+        TOPIC_MESAJ, TOPIC_HIZ, TOPIC_PARLAKLIK,
+        TOPIC_DURUM, TOPIC_MOD, TOPIC_HAVA, TOPIC_RESIM_DURUM
+      ]);
     });
 
     client.on("message", (topic, payload) => {
@@ -257,6 +487,11 @@
         durumButonGuncelle(veri);
       } else if (topic === TOPIC_MOD) {
         modButonGuncelle(veri);
+      } else if (topic === TOPIC_RESIM_DURUM) {
+        resimDurumEl.textContent = "Cihaz: " + veri;
+        if (veri.startsWith("Ekranda")) {
+          ilerlemeIc.style.width = "100%";
+        }
       }
     });
 
@@ -277,7 +512,7 @@
       if (!metin || !client.connected) return;
 
       client.publish(TOPIC_MESAJ, metin, { retain: true });
-      if (aktifMod === "SAAT_HAVA") {
+      if (aktifMod === "SAAT_HAVA" || aktifMod === "RESIM") {
         modGonder("DONGU");
       }
       if (aktifDurum !== "OYNAT") {
