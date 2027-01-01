@@ -88,6 +88,9 @@
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
     }
+    .tam-genislik {
+      grid-column: span 2;
+    }
     .kontrol-btn {
       padding: 11px 6px;
       font-size: 13px;
@@ -246,6 +249,7 @@
       <button id="btnModSaat" class="kontrol-btn" onclick="modGonder('SAAT_HAVA')" disabled>Saat &amp; Hava</button>
       <button id="btnModMesaj" class="kontrol-btn" onclick="modGonder('MESAJ')" disabled>Sadece Mesaj</button>
       <button id="btnModResim" class="kontrol-btn" onclick="modGonder('RESIM')" disabled>🖼 Kayıtlı Görsel</button>
+      <button id="btnModSlayt" class="kontrol-btn tam-genislik" onclick="modGonder('SLAYT')" disabled>🎞 Slayt (Fotoğraf ↔ Saat &amp; Hava)</button>
     </div>
   </div>
 
@@ -260,6 +264,14 @@
 
   <div class="kart">
     <div class="kart-baslik">Ekran Ayarları</div>
+
+    <div class="slider-satir">
+      <div class="slider-etiket">
+        <span>Slayt Geçiş Süresi</span>
+        <span id="slaytDeger" class="deger-rozet">10 sn</span>
+      </div>
+      <input type="range" id="slaytSlider" min="3" max="60" value="10" disabled>
+    </div>
 
     <div class="slider-satir">
       <div class="slider-etiket">
@@ -285,6 +297,7 @@
     const TOPIC_PARLAKLIK   = "ersinsahinkanal/parlaklik";
     const TOPIC_DURUM       = "ersinsahinkanal/durum";
     const TOPIC_MOD         = "ersinsahinkanal/mod";
+    const TOPIC_SLAYT_SURE  = "ersinsahinkanal/slayt_sure";
     const TOPIC_HAVA        = "ersinsahinkanal/hava";
     const TOPIC_RESIM_BASLA = "ersinsahinkanal/resim/basla";
     const TOPIC_RESIM_PARCA = "ersinsahinkanal/resim/parca";
@@ -300,9 +313,12 @@
     const btnModSaat     = document.getElementById("btnModSaat");
     const btnModMesaj    = document.getElementById("btnModMesaj");
     const btnModResim    = document.getElementById("btnModResim");
+    const btnModSlayt    = document.getElementById("btnModSlayt");
     const btnOynat       = document.getElementById("btnOynat");
     const btnDuraklat    = document.getElementById("btnDuraklat");
     const btnDurdur      = document.getElementById("btnDurdur");
+    const slaytSlider    = document.getElementById("slaytSlider");
+    const slaytDeger     = document.getElementById("slaytDeger");
     const hizSlider      = document.getElementById("hizSlider");
     const hizDeger       = document.getElementById("hizDeger");
     const parlSlider     = document.getElementById("parlaklikSlider");
@@ -321,19 +337,18 @@
     const ilerlemeIc     = document.getElementById("ilerlemeIc");
 
     const kontroller = [
-      gonderBtn, btnModDongu, btnModSaat, btnModMesaj, btnModResim,
-      btnOynat, btnDuraklat, btnDurdur, hizSlider, parlSlider
+      gonderBtn, btnModDongu, btnModSaat, btnModMesaj, btnModResim, btnModSlayt,
+      btnOynat, btnDuraklat, btnDurdur, slaytSlider, hizSlider, parlSlider
     ];
     const decoder = new TextDecoder("utf-8");
 
-    let aktifDurum    = "OYNAT";
-    let aktifMod      = "DONGU";
-    let seciliGorsel  = null;
-    let hazirBase64   = "";
-    let hazirBayt     = 0;
+    let aktifDurum     = "OYNAT";
+    let aktifMod       = "DONGU";
+    let seciliGorsel   = null;
+    let hazirBase64    = "";
+    let hazirBayt      = 0;
     let aktarimSuruyor = false;
 
-    // Başlangıç boş önizleme
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, 240, 240);
     ctx.fillStyle = "#666";
@@ -361,6 +376,7 @@
       btnModSaat.className  = "kontrol-btn" + (aktifMod === "SAAT_HAVA" ? " aktif-mod" : "");
       btnModMesaj.className = "kontrol-btn" + (aktifMod === "MESAJ" ? " aktif-mod" : "");
       btnModResim.className = "kontrol-btn" + (aktifMod === "RESIM" ? " aktif-mod" : "");
+      btnModSlayt.className = "kontrol-btn tam-genislik" + (aktifMod === "SLAYT" ? " aktif-mod" : "");
     }
 
     function onizlemeGuncelle() {
@@ -379,7 +395,6 @@
         const h = seciliGorsel.height * oran;
         ctx.drawImage(seciliGorsel, (240 - w) / 2, (240 - h) / 2, w, h);
       } else {
-        // Yuvarlak çerçevenin köşeleri kesmemesi için 176x176 güvenli kare içine sığdır
         const hedef = 176;
         const oran = Math.min(hedef / seciliGorsel.width, hedef / seciliGorsel.height);
         const w = seciliGorsel.width * oran;
@@ -433,7 +448,7 @@
       resimDurumEl.textContent = "Görsel cihaza aktarılıyor...";
 
       try {
-        const parcaBoyutu = 1024; // 4'ün katı Base64 karakteri (768 bayt)
+        const parcaBoyutu = 1024;
         const toplamParca = Math.ceil(hazirBase64.length / parcaBoyutu);
 
         client.publish(TOPIC_RESIM_BASLA, String(hazirBayt), { retain: false });
@@ -465,8 +480,8 @@
       modButonGuncelle(aktifMod);
 
       client.subscribe([
-        TOPIC_MESAJ, TOPIC_HIZ, TOPIC_PARLAKLIK,
-        TOPIC_DURUM, TOPIC_MOD, TOPIC_HAVA, TOPIC_RESIM_DURUM
+        TOPIC_MESAJ, TOPIC_HIZ, TOPIC_PARLAKLIK, TOPIC_DURUM,
+        TOPIC_MOD, TOPIC_SLAYT_SURE, TOPIC_HAVA, TOPIC_RESIM_DURUM
       ]);
     });
 
@@ -483,6 +498,9 @@
       } else if (topic === TOPIC_PARLAKLIK) {
         parlSlider.value = veri;
         parlDeger.textContent = veri + " / 15";
+      } else if (topic === TOPIC_SLAYT_SURE) {
+        slaytSlider.value = veri;
+        slaytDeger.textContent = veri + " sn";
       } else if (topic === TOPIC_DURUM) {
         durumButonGuncelle(veri);
       } else if (topic === TOPIC_MOD) {
@@ -512,7 +530,7 @@
       if (!metin || !client.connected) return;
 
       client.publish(TOPIC_MESAJ, metin, { retain: true });
-      if (aktifMod === "SAAT_HAVA" || aktifMod === "RESIM") {
+      if (aktifMod === "SAAT_HAVA" || aktifMod === "RESIM" || aktifMod === "SLAYT") {
         modGonder("DONGU");
       }
       if (aktifDurum !== "OYNAT") {
@@ -532,6 +550,15 @@
       durumButonGuncelle(yeniDurum);
       client.publish(TOPIC_DURUM, yeniDurum, { retain: true });
     }
+
+    slaytSlider.addEventListener("input", () => {
+      slaytDeger.textContent = slaytSlider.value + " sn";
+    });
+    slaytSlider.addEventListener("change", () => {
+      if (client.connected) {
+        client.publish(TOPIC_SLAYT_SURE, slaytSlider.value, { retain: true });
+      }
+    });
 
     hizSlider.addEventListener("input", () => {
       hizDeger.textContent = hizSlider.value + " / 10";
