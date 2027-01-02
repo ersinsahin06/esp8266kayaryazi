@@ -3,218 +3,167 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Yuvarlak Ekran Albüm &amp; Kontrol Paneli</title>
+  <title>Yuvarlak Ekran Akıllı Panel</title>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     * { box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      max-width: 460px; margin: 22px auto; padding: 0 16px 28px;
-      background: #121212; color: #f1f1f1;
-    }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 460px; margin: 20px auto; padding: 0 16px 28px; background: #121212; color: #f1f1f1; }
     h2 { text-align: center; margin-bottom: 6px; }
     .durum { text-align: center; font-size: 14px; margin-bottom: 12px; color: #ffc107; font-weight: 500; }
-    .hava-bandi {
-      text-align: center; background: linear-gradient(135deg, #162436, #1c1c1e);
-      border: 1px solid #2a3f5f; border-radius: 10px; padding: 10px 14px;
-      margin-bottom: 14px; font-size: 14px; color: #90caf9; font-weight: 500;
-    }
-    .kart { background: #1c1c1e; border: 1px solid #2c2c2e; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
-    .kart-baslik { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: #9e9e9e; margin-bottom: 12px; }
-    input[type="text"], select {
-      width: 100%; padding: 11px; font-size: 15px; border-radius: 8px;
-      border: 1px solid #38383a; background: #121212; color: #fff;
-    }
-    input[type="text"] { margin-bottom: 12px; }
-    .gonder-btn {
-      width: 100%; padding: 13px; font-size: 15px; font-weight: 700;
-      border: none; border-radius: 8px; background: #00c853; color: #fff; cursor: pointer;
-    }
+    .hava-bandi { text-align: center; background: linear-gradient(135deg, #162436, #1c1c1e); border: 1px solid #2a3f5f; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 14px; color: #90caf9; font-weight: 500; }
+    .kart { background: #1c1c1e; border: 1px solid #2c2c2e; border-radius: 12px; padding: 15px; margin-bottom: 14px; }
+    .kart-baslik { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: #9e9e9e; margin-bottom: 11px; }
+    input[type="text"], input[type="date"], select { width: 100%; padding: 10px; font-size: 14px; border-radius: 8px; border: 1px solid #38383a; background: #121212; color: #fff; }
+    input[type="text"] { margin-bottom: 10px; }
+    .gonder-btn { width: 100%; padding: 12px; font-size: 14px; font-weight: 700; border: none; border-radius: 8px; background: #00c853; color: #fff; cursor: pointer; }
     .gonder-btn.mavi { background: #1976d2; }
+    .gonder-btn.mor { background: #6a1b9a; }
     .gonder-btn:disabled { background: #444; cursor: not-allowed; }
-    .son-mesaj { margin-top: 10px; font-size: 13px; color: #b0b0b0; word-break: break-word; }
+    .son-mesaj { margin-top: 9px; font-size: 12px; color: #b0b0b0; word-break: break-word; line-height: 1.45; }
     .buton-grubu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .buton-grubu-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .slot-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
-    .slot-btn {
-      padding: 8px 4px; border-radius: 8px; border: 1px solid #38383a;
-      background: #232326; color: #ccc; cursor: pointer; text-align: center;
-      font-size: 12px; font-weight: 700; transition: 0.15s;
-    }
+    .slot-btn { padding: 8px 4px; border-radius: 8px; border: 1px solid #38383a; background: #232326; color: #ccc; cursor: pointer; text-align: center; font-size: 12px; font-weight: 700; }
     .slot-btn small { display: block; font-size: 10px; font-weight: 500; margin-top: 2px; color: #888; }
     .slot-btn.dolu small { color: #69f0ae; }
     .slot-btn.secili { border-color: #42a5f5; background: #0d3a73; color: #fff; }
-    .slot-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .slot-islem { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-    .kontrol-btn {
-      padding: 10px 6px; font-size: 13px; font-weight: 600;
-      border: 1px solid #38383a; border-radius: 8px; background: #262629; color: #ddd; cursor: pointer;
-    }
+    .slot-islem, .secenek-satir { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .kontrol-btn { padding: 10px 6px; font-size: 12px; font-weight: 600; border: 1px solid #38383a; border-radius: 8px; background: #262629; color: #ddd; cursor: pointer; }
     .kontrol-btn.tehlike { border-color: #5c2626; color: #ff8a80; }
     .kontrol-btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .kontrol-btn.aktif-oynat { background: #1b5e20; border-color: #00c853; color: #fff; }
     .kontrol-btn.aktif-duraklat { background: #7a4f01; border-color: #ffb300; color: #fff; }
     .kontrol-btn.aktif-durdur { background: #7f1d1d; border-color: #ff5252; color: #fff; }
     .kontrol-btn.aktif-mod { background: #0d47a1; border-color: #42a5f5; color: #fff; }
-    .slider-satir { margin-bottom: 14px; }
+    .slider-satir { margin-bottom: 13px; }
     .slider-satir:last-child { margin-bottom: 0; }
-    .slider-etiket { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; }
+    .slider-etiket { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
     .deger-rozet { background: #2c2c2e; padding: 2px 8px; border-radius: 6px; font-weight: 700; color: #69f0ae; }
     input[type="range"] { width: 100%; accent-color: #00c853; cursor: pointer; }
-    .dosya-sec-label {
-      display: block; width: 100%; padding: 12px; text-align: center;
-      border: 1px dashed #42a5f5; border-radius: 8px; background: #141b24;
-      color: #90caf9; font-weight: 600; font-size: 14px; cursor: pointer; margin-bottom: 12px;
-    }
+    .dosya-sec-label { display: block; width: 100%; padding: 11px; text-align: center; border: 1px dashed #42a5f5; border-radius: 8px; background: #141b24; color: #90caf9; font-weight: 600; font-size: 13px; cursor: pointer; margin-bottom: 10px; }
     .dosya-sec-label input { display: none; }
-    .onizleme-kapsayici { display: flex; justify-content: center; margin: 8px 0 12px; }
-    #onizlemeCanvas {
-      width: 170px; height: 170px; border-radius: 50%; border: 3px solid #2196f3;
-      background: #000; box-shadow: 0 0 18px rgba(33, 150, 243, 0.25);
-    }
-    .secenek-satir { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-    .ilerleme-dis { width: 100%; height: 10px; background: #2c2c2e; border-radius: 6px; overflow: hidden; margin-top: 10px; display: none; }
+    .onizleme-kapsayici { display: flex; justify-content: center; margin: 6px 0 10px; }
+    #onizlemeCanvas { width: 164px; height: 164px; border-radius: 50%; border: 3px solid #2196f3; background: #000; }
+    .ilerleme-dis { width: 100%; height: 9px; background: #2c2c2e; border-radius: 6px; overflow: hidden; margin-top: 9px; display: none; }
     .ilerleme-ic { width: 0%; height: 100%; background: #42a5f5; transition: width 0.1s; }
+    .oto-satir { display: flex; align-items: center; justify-content: space-between; font-size: 13px; margin-top: 10px; color: #ccc; }
   </style>
 </head>
 <body>
-  <h2>Yuvarlak Ekran Albüm Paneli</h2>
+  <h2>Yuvarlak Ekran Akıllı Panel</h2>
   <div id="durum" class="durum">Buluta bağlanılıyor...</div>
   <div id="havaBilgi" class="hava-bandi">Hava durumu cihazdan bekleniyor...</div>
 
   <div class="kart">
-    <div class="kart-baslik">5 Slotlu Fotoğraf Albümü (Onaylı ACK)</div>
-    <div class="slot-bar">
-      <button class="slot-btn secili" id="slotBtn1" onclick="slotSec(1)" disabled>1<small>Boş</small></button>
-      <button class="slot-btn" id="slotBtn2" onclick="slotSec(2)" disabled>2<small>Boş</small></button>
-      <button class="slot-btn" id="slotBtn3" onclick="slotSec(3)" disabled>3<small>Boş</small></button>
-      <button class="slot-btn" id="slotBtn4" onclick="slotSec(4)" disabled>4<small>Boş</small></button>
-      <button class="slot-btn" id="slotBtn5" onclick="slotSec(5)" disabled>5<small>Boş</small></button>
+    <div class="kart-baslik">Canlı İnternet Verileri (Finans • Deprem • Haber)</div>
+    <button id="veriGuncelleBtn" class="gonder-btn mor" onclick="tumVerileriGuncelle()" disabled>🌐 TÜM CANLI VERİLERİ ŞİMDİ GÖNDER</button>
+    <div class="oto-satir">
+      <span>Panel açıkken 5 dk'da bir otomatik güncelle</span>
+      <input type="checkbox" id="otoVeriCheck" checked>
     </div>
+    <div id="veriOzet" class="son-mesaj">Henüz canlı veri gönderilmedi.</div>
 
-    <div class="slot-islem">
-      <button id="slotGosterBtn" class="kontrol-btn" onclick="slotuEkrandaGoster()" disabled>👁 Slot 1'i Göster</button>
-      <button id="slotSilBtn" class="kontrol-btn tehlike" onclick="slotuSil()" disabled>🗑 Slot 1'i Sil</button>
-    </div>
-
-    <label class="dosya-sec-label">
-      📷 Galeriden Fotoğraf / Logo Seç
-      <input type="file" id="resimInput" accept="image/*">
-    </label>
-    <div class="onizleme-kapsayici">
-      <canvas id="onizlemeCanvas" width="240" height="240"></canvas>
-    </div>
-    <div class="secenek-satir">
-      <select id="sigdirmaModu">
-        <option value="cover">Fotoğraf (Doldur)</option>
-        <option value="contain">Logo (Sığdır)</option>
-      </select>
-      <select id="arkaPlanRenk">
-        <option value="#000000">Zemin: Siyah</option>
-        <option value="#ffffff">Zemin: Beyaz</option>
-      </select>
-    </div>
-    <div class="slider-satir">
-      <div class="slider-etiket">
-        <span>JPEG Kalitesi</span>
-        <span id="kaliteDeger" class="deger-rozet">68%</span>
+    <div style="margin-top:12px; border-top:1px solid #2c2c2e; padding-top:12px;">
+      <div class="kart-baslik" style="margin-bottom:8px;">Hedef Geri Sayım Ayarı</div>
+      <div class="secenek-satir">
+        <input type="text" id="hedefAd" placeholder="Başlık (ör. YAZ TATILI)" maxlength="18" style="margin-bottom:0;">
+        <input type="date" id="hedefTarih">
       </div>
-      <input type="range" id="kaliteSlider" min="40" max="85" value="68">
+      <button id="sayacBtn" class="kontrol-btn" style="width:100%;" onclick="geriSayimGonder()" disabled>⏳ Geri Sayımı Cihaza Kaydet</button>
     </div>
-    <button id="resimGonderBtn" class="gonder-btn mavi" onclick="resimGonder()" disabled>SEÇİLİ SLOTA GÖNDER (SLOT 1)</button>
-    <div id="ilerlemeDis" class="ilerleme-dis"><div id="ilerlemeIc" class="ilerleme-ic"></div></div>
-    <div id="resimDurum" class="son-mesaj">Yüklemek için bir slot seçip görsel ekleyin.</div>
   </div>
 
   <div class="kart">
     <div class="kart-baslik">Gösterim Modu</div>
     <div class="buton-grubu-2">
-      <button id="btnModDongu" class="kontrol-btn" onclick="modGonder('DONGU')" disabled>Döngü</button>
-      <button id="btnModSaat" class="kontrol-btn" onclick="modGonder('SAAT_HAVA')" disabled>Saat &amp; Hava</button>
-      <button id="btnModMesaj" class="kontrol-btn" onclick="modGonder('MESAJ')" disabled>Sadece Mesaj</button>
-      <button id="btnModResim" class="kontrol-btn" onclick="modGonder('RESIM')" disabled>🖼 Sabit Görsel</button>
+      <button id="btnModDongu" class="kontrol-btn" onclick="modGonder('DONGU')" disabled>🔄 Tam Döngü</button>
+      <button id="btnModSaat" class="kontrol-btn" onclick="modGonder('SAAT_HAVA')" disabled>🕒 Saat &amp; Hava</button>
+      <button id="btnModHavaDetay" class="kontrol-btn" onclick="modGonder('HAVA_DETAY')" disabled>🧭 Pusula &amp; AQI</button>
+      <button id="btnModFinans" class="kontrol-btn" onclick="modGonder('FINANS')" disabled>📈 Piyasalar</button>
+      <button id="btnModSayac" class="kontrol-btn" onclick="modGonder('SAYAC')" disabled>⏳ Geri Sayım</button>
+      <button id="btnModUzay" class="kontrol-btn" onclick="modGonder('UZAY')" disabled>🛰 ISS Radarı</button>
+      <button id="btnModDeprem" class="kontrol-btn" onclick="modGonder('DEPREM')" disabled>🌋 Son Deprem</button>
+      <button id="btnModMesaj" class="kontrol-btn" onclick="modGonder('MESAJ')" disabled>💬 Sadece Mesaj</button>
       <button id="btnModSlayt" class="kontrol-btn" onclick="modGonder('SLAYT')" disabled>🎞 Albüm + Saat</button>
       <button id="btnModAlbum" class="kontrol-btn" onclick="modGonder('ALBUM')" disabled>📸 Sadece Albüm</button>
     </div>
   </div>
 
   <div class="kart">
-    <div class="kart-baslik">Mesaj Gönder</div>
-    <input type="text" id="mesajKutusu" placeholder="Ekranda görünecek mesajı yazın..." maxlength="180">
+    <div class="kart-baslik">5 Slotlu Fotoğraf Albümü (Onaylı ACK)</div>
+    <div class="slot-bar">
+      <button class="slot-btn secili" id="slotBtn1" onclick="slotSec(1)">1<small>Boş</small></button>
+      <button class="slot-btn" id="slotBtn2" onclick="slotSec(2)">2<small>Boş</small></button>
+      <button class="slot-btn" id="slotBtn3" onclick="slotSec(3)">3<small>Boş</small></button>
+      <button class="slot-btn" id="slotBtn4" onclick="slotSec(4)">4<small>Boş</small></button>
+      <button class="slot-btn" id="slotBtn5" onclick="slotSec(5)">5<small>Boş</small></button>
+    </div>
+    <div class="slot-islem">
+      <button id="slotGosterBtn" class="kontrol-btn" onclick="slotuEkrandaGoster()" disabled>👁 Slot 1 Göster</button>
+      <button id="slotSilBtn" class="kontrol-btn tehlike" onclick="slotuSil()" disabled>🗑 Slot 1 Sil</button>
+    </div>
+    <label class="dosya-sec-label">📷 Galeriden Fotoğraf / Logo Seç<input type="file" id="resimInput" accept="image/*"></label>
+    <div class="onizleme-kapsayici"><canvas id="onizlemeCanvas" width="240" height="240"></canvas></div>
+    <div class="secenek-satir">
+      <select id="sigdirmaModu"><option value="cover">Fotoğraf (Doldur)</option><option value="contain">Logo (Sığdır)</option></select>
+      <select id="arkaPlanRenk"><option value="#000000">Zemin: Siyah</option><option value="#ffffff">Zemin: Beyaz</option></select>
+    </div>
+    <div class="slider-satir">
+      <div class="slider-etiket"><span>JPEG Kalitesi</span><span id="kaliteDeger" class="deger-rozet">68%</span></div>
+      <input type="range" id="kaliteSlider" min="40" max="85" value="68">
+    </div>
+    <button id="resimGonderBtn" class="gonder-btn mavi" onclick="resimGonder()" disabled>SEÇİLİ SLOTA GÖNDER (SLOT 1)</button>
+    <div id="ilerlemeDis" class="ilerleme-dis"><div id="ilerlemeIc" class="ilerleme-ic"></div></div>
+    <div id="resimDurum" class="son-mesaj">Görsel seçin; sistem boş slota otomatik yönlendirir.</div>
+  </div>
+
+  <div class="kart">
+    <div class="kart-baslik">Özel Mesaj Gönder</div>
+    <input type="text" id="mesajKutusu" placeholder="Ekranda görünecek özel mesajı yazın..." maxlength="180">
     <button id="gonderBtn" class="gonder-btn" onclick="mesajGonder()" disabled>EKRANA GÖNDER</button>
     <div id="sonMesaj" class="son-mesaj">Ekrandaki mesaj bekleniyor...</div>
   </div>
 
   <div class="kart">
-    <div class="kart-baslik">Akış Kontrolü</div>
-    <div class="buton-grubu">
+    <div class="kart-baslik">Akış &amp; Ekran Ayarları</div>
+    <div class="buton-grubu" style="margin-bottom:14px;">
       <button id="btnOynat" class="kontrol-btn" onclick="durumGonder('OYNAT')" disabled>▶ Oynat</button>
       <button id="btnDuraklat" class="kontrol-btn" onclick="durumGonder('DURAKLAT')" disabled>⏸ Duraklat</button>
       <button id="btnDurdur" class="kontrol-btn" onclick="durumGonder('DURDUR')" disabled>⏹ Kapat</button>
     </div>
-  </div>
-
-  <div class="kart">
-    <div class="kart-baslik">Ekran Ayarları</div>
-    <div class="slider-satir">
-      <div class="slider-etiket"><span>Slayt Geçiş Süresi</span><span id="slaytDeger" class="deger-rozet">10 sn</span></div>
-      <input type="range" id="slaytSlider" min="3" max="60" value="10" disabled>
-    </div>
-    <div class="slider-satir">
-      <div class="slider-etiket"><span>Kayma Hızı</span><span id="hizDeger" class="deger-rozet">7 / 10</span></div>
-      <input type="range" id="hizSlider" min="1" max="10" value="7" disabled>
-    </div>
-    <div class="slider-satir">
-      <div class="slider-etiket"><span>Metin / Kadran Parlaklığı</span><span id="parlaklikDeger" class="deger-rozet">12 / 15</span></div>
-      <input type="range" id="parlaklikSlider" min="0" max="15" value="12" disabled>
-    </div>
+    <div class="slider-satir"><div class="slider-etiket"><span>Geçiş Süresi</span><span id="slaytDeger" class="deger-rozet">10 sn</span></div><input type="range" id="slaytSlider" min="3" max="60" value="10" disabled></div>
+    <div class="slider-satir"><div class="slider-etiket"><span>Kayma Hızı</span><span id="hizDeger" class="deger-rozet">7 / 10</span></div><input type="range" id="hizSlider" min="1" max="10" value="7" disabled></div>
+    <div class="slider-satir"><div class="slider-etiket"><span>Parlaklık</span><span id="parlaklikDeger" class="deger-rozet">12 / 15</span></div><input type="range" id="parlaklikSlider" min="0" max="15" value="12" disabled></div>
   </div>
 
   <script>
-    const MQTT_BROKER       = "wss://broker.emqx.io:8084/mqtt";
-    const TOPIC_MESAJ       = "ersinsahinkanal";
-    const TOPIC_HIZ         = "ersinsahinkanal/hiz";
-    const TOPIC_PARLAKLIK   = "ersinsahinkanal/parlaklik";
-    const TOPIC_DURUM       = "ersinsahinkanal/durum";
-    const TOPIC_MOD         = "ersinsahinkanal/mod";
-    const TOPIC_SLAYT_SURE  = "ersinsahinkanal/slayt_sure";
-    const TOPIC_HAVA        = "ersinsahinkanal/hava";
-    const TOPIC_RESIM_BASLA = "ersinsahinkanal/resim/basla";
-    const TOPIC_RESIM_PARCA = "ersinsahinkanal/resim/parca";
-    const TOPIC_RESIM_BITIR = "ersinsahinkanal/resim/bitir";
-    const TOPIC_RESIM_ACK   = "ersinsahinkanal/resim/ack";
-    const TOPIC_RESIM_DURUM = "ersinsahinkanal/resim/durum";
-    const TOPIC_RESIM_SIL   = "ersinsahinkanal/resim/sil";
-    const TOPIC_RESIM_SEC   = "ersinsahinkanal/resim/sec";
-    const TOPIC_RESIM_LISTE = "ersinsahinkanal/resim/liste";
+    const MQTT_BROKER = "wss://broker.emqx.io:8084/mqtt";
+    const T = {
+      mesaj: "ersinsahinkanal", hiz: "ersinsahinkanal/hiz", parl: "ersinsahinkanal/parlaklik",
+      durum: "ersinsahinkanal/durum", mod: "ersinsahinkanal/mod", slayt: "ersinsahinkanal/slayt_sure",
+      hava: "ersinsahinkanal/hava", basla: "ersinsahinkanal/resim/basla", parca: "ersinsahinkanal/resim/parca",
+      bitir: "ersinsahinkanal/resim/bitir", ack: "ersinsahinkanal/resim/ack", rDurum: "ersinsahinkanal/resim/durum",
+      sil: "ersinsahinkanal/resim/sil", sec: "ersinsahinkanal/resim/sec", liste: "ersinsahinkanal/resim/liste",
+      finans: "ersinsahinkanal/veri/finans", deprem: "ersinsahinkanal/veri/deprem",
+      sayac: "ersinsahinkanal/veri/gerisayim", haber: "ersinsahinkanal/veri/haber"
+    };
 
     const $ = (id) => document.getElementById(id);
-    const durumEl = $("durum"), havaEl = $("havaBilgi"), kutuEl = $("mesajKutusu");
-    const gonderBtn = $("gonderBtn"), sonEl = $("sonMesaj");
-    const btnModDongu = $("btnModDongu"), btnModSaat = $("btnModSaat"), btnModMesaj = $("btnModMesaj");
-    const btnModResim = $("btnModResim"), btnModSlayt = $("btnModSlayt"), btnModAlbum = $("btnModAlbum");
-    const btnOynat = $("btnOynat"), btnDuraklat = $("btnDuraklat"), btnDurdur = $("btnDurdur");
-    const slaytSlider = $("slaytSlider"), slaytDeger = $("slaytDeger");
-    const hizSlider = $("hizSlider"), hizDeger = $("hizDeger");
-    const parlSlider = $("parlaklikSlider"), parlDeger = $("parlaklikDeger");
+    const modButonMap = {
+      DONGU: $("btnModDongu"), SAAT_HAVA: $("btnModSaat"), HAVA_DETAY: $("btnModHavaDetay"),
+      FINANS: $("btnModFinans"), SAYAC: $("btnModSayac"), UZAY: $("btnModUzay"),
+      DEPREM: $("btnModDeprem"), MESAJ: $("btnModMesaj"), SLAYT: $("btnModSlayt"), ALBUM: $("btnModAlbum")
+    };
     const slotBtns = [1, 2, 3, 4, 5].map(i => $("slotBtn" + i));
-    const slotGosterBtn = $("slotGosterBtn"), slotSilBtn = $("slotSilBtn");
-    const resimInput = $("resimInput"), canvas = $("onizlemeCanvas"), ctx = canvas.getContext("2d");
-    const sigdirmaModu = $("sigdirmaModu"), arkaPlanRenk = $("arkaPlanRenk");
-    const kaliteSlider = $("kaliteSlider"), kaliteDeger = $("kaliteDeger");
-    const resimGonderBtn = $("resimGonderBtn"), resimDurumEl = $("resimDurum");
-    const ilerlemeDis = $("ilerlemeDis"), ilerlemeIc = $("ilerlemeIc");
-
     const kontroller = [
-      gonderBtn, btnModDongu, btnModSaat, btnModMesaj, btnModResim, btnModSlayt, btnModAlbum,
-      btnOynat, btnDuraklat, btnDurdur, slaytSlider, hizSlider, parlSlider, ...slotBtns
+      $("gonderBtn"), $("veriGuncelleBtn"), $("sayacBtn"), $("btnOynat"), $("btnDuraklat"), $("btnDurdur"),
+      $("slaytSlider"), $("hizSlider"), $("parlaklikSlider"), ...Object.values(modButonMap)
     ];
-    const decoder = new TextDecoder("utf-8");
+    const canvas = $("onizlemeCanvas"), ctx = canvas.getContext("2d"), decoder = new TextDecoder("utf-8");
 
-    let aktifDurum = "OYNAT", aktifMod = "DONGU";
-    let seciliSlot = 1, slotDurum = [false, false, false, false, false];
-    let seciliGorsel = null, hazirBase64 = "", hazirBayt = 0, aktarimSuruyor = false;
-    let ackCozucu = null, ackBeklenen = null;
+    let aktifDurum = "OYNAT", aktifMod = "DONGU", seciliSlot = 1, slotDurum = [false, false, false, false, false];
+    let ilkListeGeldi = false, kullaniciSlotSecti = false, seciliGorsel = null, hazirBase64 = "", hazirBayt = 0;
+    let aktarimSuruyor = false, ackCozucu = null, ackBeklenen = null;
 
     ctx.fillStyle = "#000"; ctx.fillRect(0, 0, 240, 240);
     ctx.fillStyle = "#666"; ctx.font = "15px sans-serif"; ctx.textAlign = "center";
@@ -222,224 +171,282 @@
 
     const client = mqtt.connect(MQTT_BROKER);
 
+    async function fetchJson(url, ms = 6000) {
+      const ctrl = new AbortController();
+      const tm = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return await res.json();
+      } finally { clearTimeout(tm); }
+    }
+
     function slotArayuzuGuncelle() {
-      slotBtns.forEach((btn, idx) => {
-        const no = idx + 1;
-        const dolu = slotDurum[idx];
-        btn.className = "slot-btn" + (dolu ? " dolu" : "") + (seciliSlot === no ? " secili" : "");
-        btn.innerHTML = `${no}<small>${dolu ? "● Dolu" : "Boş"}</small>`;
+      slotBtns.forEach((btn, i) => {
+        btn.disabled = aktarimSuruyor;
+        btn.className = "slot-btn" + (slotDurum[i] ? " dolu" : "") + (seciliSlot === i + 1 ? " secili" : "");
+        btn.innerHTML = `${i + 1}<small>${slotDurum[i] ? "● Dolu" : "Boş"}</small>`;
       });
-      resimGonderBtn.textContent = `SEÇİLİ SLOTA GÖNDER (SLOT ${seciliSlot})`;
-      slotGosterBtn.textContent  = `👁 Slot ${seciliSlot} Göster`;
-      slotSilBtn.textContent     = `🗑 Slot ${seciliSlot} Sil`;
-
-      const aktif = client.connected && !aktarimSuruyor;
-      const seciliDolu = slotDurum[seciliSlot - 1];
-      slotGosterBtn.disabled  = !(aktif && seciliDolu);
-      slotSilBtn.disabled     = !(aktif && seciliDolu);
-      resimGonderBtn.disabled = !(aktif && hazirBase64.length > 0);
+      $("resimGonderBtn").textContent = `SEÇİLİ SLOTA GÖNDER (SLOT ${seciliSlot})`;
+      $("slotGosterBtn").textContent  = `👁 Slot ${seciliSlot} Göster`;
+      $("slotSilBtn").textContent     = `🗑 Slot ${seciliSlot} Sil`;
+      const aktif = client.connected && !aktarimSuruyor, dolu = slotDurum[seciliSlot - 1];
+      $("slotGosterBtn").disabled  = !(aktif && dolu);
+      $("slotSilBtn").disabled     = !(aktif && dolu);
+      $("resimGonderBtn").disabled = !(aktif && hazirBase64.length > 0);
     }
 
-    function slotSec(no) {
-      seciliSlot = no;
+    function ilkBosSlotaGec() {
+      const idx = slotDurum.indexOf(false);
+      if (idx !== -1) seciliSlot = idx + 1;
       slotArayuzuGuncelle();
+      return idx !== -1;
     }
 
-    function slotuEkrandaGoster() {
-      if (!client.connected || !slotDurum[seciliSlot - 1]) return;
-      client.publish(TOPIC_RESIM_SEC, String(seciliSlot), { retain: false });
+    function slotSec(n) { if (!aktarimSuruyor) { kullaniciSlotSecti = true; seciliSlot = n; slotArayuzuGuncelle(); } }
+    function slotuEkrandaGoster() { if (client.connected && slotDurum[seciliSlot - 1]) client.publish(T.sec, String(seciliSlot)); }
+    function slotuSil() { if (client.connected && slotDurum[seciliSlot - 1]) client.publish(T.sil, String(seciliSlot)); }
+
+    function kontrolleriAyarla(aktif) { kontroller.forEach(e => e.disabled = !aktif); slotArayuzuGuncelle(); }
+    function durumButonGuncelle(d) {
+      aktifDurum = d;
+      $("btnOynat").className    = "kontrol-btn" + (d === "OYNAT" ? " aktif-oynat" : "");
+      $("btnDuraklat").className = "kontrol-btn" + (d === "DURAKLAT" ? " aktif-duraklat" : "");
+      $("btnDurdur").className   = "kontrol-btn" + (d === "DURDUR" ? " aktif-durdur" : "");
+    }
+    function modButonGuncelle(m) {
+      if (m === "SAAT_TARIH") aktifMod = "SAAT_HAVA";
+      else if (m === "VAKIT") aktifMod = "SAYAC";
+      else aktifMod = m;
+      Object.entries(modButonMap).forEach(([k, b]) => b.className = "kontrol-btn" + (aktifMod === k ? " aktif-mod" : ""));
     }
 
-    function slotuSil() {
-      if (!client.connected || !slotDurum[seciliSlot - 1]) return;
-      client.publish(TOPIC_RESIM_SIL, String(seciliSlot), { retain: false });
+    // ---------- YEDEKLİ FİNANS VERİ ÇEKİCİLERİ ----------
+    async function btcAl() {
+      try {
+        const j = await fetchJson("https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT");
+        return { fiyat: Math.round(Number(j.lastPrice)), deg: Number(j.priceChangePercent).toFixed(1) };
+      } catch {}
+      try {
+        const j = await fetchJson("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true");
+        return { fiyat: Math.round(Number(j.bitcoin.usd)), deg: Number(j.bitcoin.usd_24h_change || 0).toFixed(1) };
+      } catch {}
+      try {
+        const j = await fetchJson("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/btc.json");
+        return { fiyat: Math.round(Number(j.btc.usd)), deg: "0.0" };
+      } catch {}
+      return null;
     }
 
-    function kontrolleriAyarla(aktif) {
-      kontroller.forEach(el => el.disabled = !aktif);
-      slotArayuzuGuncelle();
+    async function dovizAl() {
+      try {
+        const j = await fetchJson("https://open.er-api.com/v6/latest/USD");
+        const usd = Number(j.rates.TRY), eur = usd / Number(j.rates.EUR);
+        if (usd > 0 && eur > 0) return { usd, eur };
+      } catch {}
+      try {
+        const j = await fetchJson("https://api.frankfurter.app/latest?from=USD&to=TRY,EUR");
+        const usd = Number(j.rates.TRY), eur = usd / Number(j.rates.EUR);
+        if (usd > 0 && eur > 0) return { usd, eur };
+      } catch {}
+      try {
+        const j = await fetchJson("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json");
+        const usd = Number(j.usd.try), eur = usd / Number(j.usd.eur);
+        if (usd > 0 && eur > 0) return { usd, eur };
+      } catch {}
+      return null;
     }
 
-    function durumButonGuncelle(durum) {
-      aktifDurum = durum;
-      btnOynat.className    = "kontrol-btn" + (durum === "OYNAT" ? " aktif-oynat" : "");
-      btnDuraklat.className = "kontrol-btn" + (durum === "DURAKLAT" ? " aktif-duraklat" : "");
-      btnDurdur.className   = "kontrol-btn" + (durum === "DURDUR" ? " aktif-durdur" : "");
+    async function gramAltinAl(usdKuru) {
+      if (usdKuru > 0) {
+        try {
+          const j = await fetchJson("https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT");
+          const gr = Math.round((Number(j.price) * usdKuru) / 31.1035);
+          if (gr > 0) return gr;
+        } catch {}
+      }
+      try {
+        const j = await fetchJson("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/xau.json");
+        const gr = Math.round(Number(j.xau.try) / 31.1035);
+        if (gr > 0) return gr;
+      } catch {}
+      try {
+        const j = await fetchJson("https://api.coingecko.com/api/v3/simple/price?ids=pax-gold&vs_currencies=try");
+        const gr = Math.round(Number(j["pax-gold"].try) / 31.1035);
+        if (gr > 0) return gr;
+      } catch {}
+      return null;
     }
 
-    function modButonGuncelle(mod) {
-      aktifMod = (mod === "SAAT_TARIH") ? "SAAT_HAVA" : mod;
-      btnModDongu.className = "kontrol-btn" + (aktifMod === "DONGU" ? " aktif-mod" : "");
-      btnModSaat.className  = "kontrol-btn" + (aktifMod === "SAAT_HAVA" ? " aktif-mod" : "");
-      btnModMesaj.className = "kontrol-btn" + (aktifMod === "MESAJ" ? " aktif-mod" : "");
-      btnModResim.className = "kontrol-btn" + (aktifMod === "RESIM" ? " aktif-mod" : "");
-      btnModSlayt.className = "kontrol-btn" + (aktifMod === "SLAYT" ? " aktif-mod" : "");
-      btnModAlbum.className = "kontrol-btn" + (aktifMod === "ALBUM" ? " aktif-mod" : "");
-    }
+    async function tumVerileriGuncelle() {
+      if (!client.connected) return;
+      $("veriOzet").textContent = "Canlı veriler çekiliyor...";
+      let rapor = [];
 
-    function onizlemeGuncelle() {
-      if (!seciliGorsel) return;
-      ctx.fillStyle = arkaPlanRenk.value;
-      ctx.fillRect(0, 0, 240, 240);
+      // 1. Finans (Bağımsız & 3 Katmanlı Yedekli)
+      const [btcData, dovData] = await Promise.all([btcAl(), dovizAl()]);
+      const grAltin = await gramAltinAl(dovData ? dovData.usd : 0);
 
-      if (sigdirmaModu.value === "cover") {
-        const oran = Math.max(240 / seciliGorsel.width, 240 / seciliGorsel.height);
-        const w = seciliGorsel.width * oran, h = seciliGorsel.height * oran;
-        ctx.drawImage(seciliGorsel, (240 - w) / 2, (240 - h) / 2, w, h);
+      if (btcData || dovData || grAltin) {
+        const btcStr = btcData ? String(btcData.fiyat) : "--";
+        const degStr = btcData ? String(btcData.deg) : "0.0";
+        const usdStr = dovData ? dovData.usd.toFixed(2) : "--";
+        const eurStr = dovData ? dovData.eur.toFixed(2) : "--";
+        const altStr = grAltin ? String(grAltin) : "--";
+        client.publish(T.finans, `${btcStr}|${degStr}|${usdStr}|${eurStr}|${altStr}`, { retain: true });
+        rapor.push(`BTC $${btcStr} (${degStr}%) • USD ${usdStr} • EUR ${eurStr} • Gr ${altStr} TL`);
       } else {
-        const oran = Math.min(176 / seciliGorsel.width, 176 / seciliGorsel.height);
-        const w = seciliGorsel.width * oran, h = seciliGorsel.height * oran;
-        ctx.drawImage(seciliGorsel, (240 - w) / 2, (240 - h) / 2, w, h);
+        rapor.push("Finans kaynaklarına ulaşılamadı");
       }
 
-      const dataUrl = canvas.toDataURL("image/jpeg", Number(kaliteSlider.value) / 100);
-      hazirBase64 = dataUrl.split(",")[1];
+      // 2. Kandilli Son Deprem
+      try {
+        const depRes = await fetchJson("https://api.orhanaydogdu.com.tr/deprem/kandilli/live?limit=1");
+        const d = depRes.result && depRes.result[0];
+        if (d) {
+          const saat = (d.date || "").split(" ")[1]?.slice(0, 5) || "--:--";
+          const id = (d.earthquake_id || d.date || "").replace(/\|/g, "");
+          const yer = (d.title || "").replace(/\|/g, " ");
+          client.publish(T.deprem, `${id}|${Number(d.mag).toFixed(1)}|${Number(d.depth).toFixed(1)}|${saat}|${yer}`, { retain: true });
+          rapor.push(`Deprem: M${d.mag} ${yer} (${saat})`);
+        }
+      } catch { rapor.push("Deprem alınamadı"); }
+
+      // 3. TRT Haber Son Dakika Bandı
+      try {
+        const hRes = await fetchJson("https://api.rss2json.com/v1/api.json?rss_url=https://www.trthaber.com/sondakika.rss");
+        if (hRes.items && hRes.items.length > 0) {
+          const band = hRes.items.slice(0, 3).map(i => i.title.trim()).join("  ***  ").slice(0, 220);
+          client.publish(T.haber, band, { retain: true });
+          rapor.push("Haber güncel");
+        }
+      } catch { rapor.push("Haber alınamadı"); }
+
+      $("veriOzet").textContent = rapor.join(" | ");
+    }
+
+    function geriSayimGonder() {
+      const ad = $("hedefAd").value.trim(), tarih = $("hedefTarih").value;
+      if (!ad || !tarih || !client.connected) return;
+      const epoch = Math.floor(new Date(tarih + "T00:00:00+03:00").getTime() / 1000);
+      client.publish(T.sayac, `${ad}|${epoch}`, { retain: true });
+      $("veriOzet").textContent = `Geri sayım kaydedildi: ${ad} (${tarih})`;
+    }
+
+    setInterval(() => { if (client.connected && $("otoVeriCheck").checked) tumVerileriGuncelle(); }, 300000);
+
+    // ---------- FOTOĞRAF ONAYLI (ACK) AKTARIMI ----------
+    function onizlemeGuncelle() {
+      if (!seciliGorsel) return;
+      ctx.fillStyle = $("arkaPlanRenk").value; ctx.fillRect(0, 0, 240, 240);
+      if ($("sigdirmaModu").value === "cover") {
+        const o = Math.max(240 / seciliGorsel.width, 240 / seciliGorsel.height);
+        const w = seciliGorsel.width * o, h = seciliGorsel.height * o;
+        ctx.drawImage(seciliGorsel, (240 - w) / 2, (240 - h) / 2, w, h);
+      } else {
+        const o = Math.min(176 / seciliGorsel.width, 176 / seciliGorsel.height);
+        const w = seciliGorsel.width * o, h = seciliGorsel.height * o;
+        ctx.drawImage(seciliGorsel, (240 - w) / 2, (240 - h) / 2, w, h);
+      }
+      hazirBase64 = canvas.toDataURL("image/jpeg", Number($("kaliteSlider").value) / 100).split(",")[1];
       let pad = hazirBase64.endsWith("==") ? 2 : (hazirBase64.endsWith("=") ? 1 : 0);
       hazirBayt = (hazirBase64.length * 3) / 4 - pad;
-
-      const paketSayisi = Math.ceil(hazirBase64.length / 600);
-      resimDurumEl.textContent = `Slot ${seciliSlot} için hazır: ${(hazirBayt / 1024).toFixed(1)} KB (${paketSayisi} onaylı paket)`;
+      $("resimDurum").textContent = `Slot ${seciliSlot} hazır: ${(hazirBayt / 1024).toFixed(1)} KB`;
       slotArayuzuGuncelle();
     }
 
-    resimInput.addEventListener("change", (e) => {
-      const dosya = e.target.files[0];
-      if (!dosya) return;
-      const okuyucu = new FileReader();
-      okuyucu.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => { seciliGorsel = img; onizlemeGuncelle(); };
-        img.src = ev.target.result;
-      };
-      okuyucu.readAsDataURL(dosya);
+    $("resimInput").addEventListener("change", (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => { const img = new Image(); img.onload = () => { seciliGorsel = img; onizlemeGuncelle(); }; img.src = ev.target.result; };
+      r.readAsDataURL(f);
     });
+    $("sigdirmaModu").addEventListener("change", onizlemeGuncelle);
+    $("arkaPlanRenk").addEventListener("change", onizlemeGuncelle);
+    $("kaliteSlider").addEventListener("input", () => { $("kaliteDeger").textContent = $("kaliteSlider").value + "%"; onizlemeGuncelle(); });
 
-    sigdirmaModu.addEventListener("change", onizlemeGuncelle);
-    arkaPlanRenk.addEventListener("change", onizlemeGuncelle);
-    kaliteSlider.addEventListener("input", () => {
-      kaliteDeger.textContent = kaliteSlider.value + "%";
-      onizlemeGuncelle();
-    });
-
-    function ackBekle(beklenen, timeoutMs = 3500) {
-      return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => {
-          if (ackBeklenen === beklenen) { ackCozucu = null; ackBeklenen = null; }
-          reject(new Error("Zaman aşımı (" + beklenen + ")"));
-        }, timeoutMs);
+    function ackBekle(beklenen, ms = 3500) {
+      return new Promise((res, rej) => {
+        const tm = setTimeout(() => { if (ackBeklenen === beklenen) { ackCozucu = null; ackBeklenen = null; } rej(new Error("Zaman aşımı")); }, ms);
         ackBeklenen = beklenen;
-        ackCozucu = (gelen) => {
-          clearTimeout(timer);
-          ackCozucu = null;
-          ackBeklenen = null;
-          if (gelen.startsWith("ERR:")) reject(new Error(gelen));
-          else resolve(gelen);
-        };
+        ackCozucu = (g) => { clearTimeout(tm); ackCozucu = null; ackBeklenen = null; g.startsWith("ERR:") ? rej(new Error(g)) : res(g); };
       });
     }
 
-    async function gonderVeOnayAl(topic, payload, beklenenAck, maxDeneme = 4) {
-      for (let d = 1; d <= maxDeneme; d++) {
-        const bekleme = ackBekle(beklenenAck, 3500);
+    async function gonderVeOnayAl(topic, payload, beklenen, deneme = 4) {
+      for (let d = 1; d <= deneme; d++) {
+        const p = ackBekle(beklenen, 3500);
         client.publish(topic, payload, { retain: false });
-        try {
-          return await bekleme;
-        } catch (err) {
-          if (err.message.startsWith("ERR:") || d === maxDeneme) throw err;
-        }
+        try { return await p; } catch (e) { if (e.message.startsWith("ERR:") || d === deneme) throw e; }
       }
     }
 
     async function resimGonder() {
       if (!client.connected || !hazirBase64 || aktarimSuruyor) return;
-
-      const hedefSlot = seciliSlot;
-      aktarimSuruyor = true;
-      slotArayuzuGuncelle();
-      ilerlemeDis.style.display = "block";
-      ilerlemeIc.style.width = "0%";
-      resimDurumEl.textContent = `Slot ${hedefSlot} için READY bekleniyor...`;
-
+      const hedef = seciliSlot; aktarimSuruyor = true; slotArayuzuGuncelle();
+      $("ilerlemeDis").style.display = "block"; $("ilerlemeIc").style.width = "0%";
       try {
-        const parcaBoyutu = 600;
-        const toplamParca = Math.ceil(hazirBase64.length / parcaBoyutu);
-
-        await gonderVeOnayAl(TOPIC_RESIM_BASLA, `${hedefSlot}:${hazirBayt}`, "READY", 3);
-
-        for (let i = 0; i < toplamParca; i++) {
-          const parca = hazirBase64.slice(i * parcaBoyutu, (i + 1) * parcaBoyutu);
-          await gonderVeOnayAl(TOPIC_RESIM_PARCA, i + ":" + parca, "OK:" + i, 4);
-          const yuzde = Math.round(((i + 1) / toplamParca) * 100);
-          ilerlemeIc.style.width = yuzde + "%";
-          resimDurumEl.textContent = `Slot ${hedefSlot} yükleniyor: %${yuzde} (${i + 1}/${toplamParca})`;
+        const pb = 600, top = Math.ceil(hazirBase64.length / pb);
+        await gonderVeOnayAl(T.basla, `${hedef}:${hazirBayt}`, "READY", 3);
+        for (let i = 0; i < top; i++) {
+          await gonderVeOnayAl(T.parca, i + ":" + hazirBase64.slice(i * pb, (i + 1) * pb), "OK:" + i, 4);
+          const y = Math.round(((i + 1) / top) * 100);
+          $("ilerlemeIc").style.width = y + "%";
+          $("resimDurum").textContent = `Slot ${hedef} yükleniyor: %${y}`;
         }
-
-        await gonderVeOnayAl(TOPIC_RESIM_BITIR, `${hedefSlot}:${hazirBayt}`, "DONE", 3);
-        resimDurumEl.textContent = `Tamamlandı! Slot ${hedefSlot} kaydedildi (${(hazirBayt / 1024).toFixed(1)} KB)`;
-      } catch (err) {
-        resimDurumEl.textContent = "Aktarım hatası: " + err.message;
-      } finally {
-        aktarimSuruyor = false;
-        slotArayuzuGuncelle();
-      }
+        await gonderVeOnayAl(T.bitir, `${hedef}:${hazirBayt}`, "DONE", 3);
+        slotDurum[hedef - 1] = true; kullaniciSlotSecti = false; ilkBosSlotaGec();
+        $("resimDurum").textContent = `Slot ${hedef} kaydedildi → Sıradaki: Slot ${seciliSlot}`;
+      } catch (e) { $("resimDurum").textContent = "Hata: " + e.message; }
+      finally { aktarimSuruyor = false; slotArayuzuGuncelle(); }
     }
 
     client.on("connect", () => {
-      durumEl.textContent = "Bağlantı Hazır (Çevrimiçi)";
-      durumEl.style.color = "#00c853";
-      kontrolleriAyarla(true);
-      durumButonGuncelle(aktifDurum);
-      modButonGuncelle(aktifMod);
-      client.subscribe([
-        TOPIC_MESAJ, TOPIC_HIZ, TOPIC_PARLAKLIK, TOPIC_DURUM,
-        TOPIC_MOD, TOPIC_SLAYT_SURE, TOPIC_HAVA,
-        TOPIC_RESIM_ACK, TOPIC_RESIM_DURUM, TOPIC_RESIM_LISTE
-      ]);
+      $("durum").textContent = "Bağlantı Hazır (Çevrimiçi)"; $("durum").style.color = "#00c853";
+      kontrolleriAyarla(true); durumButonGuncelle(aktifDurum); modButonGuncelle(aktifMod);
+      client.subscribe([T.mesaj, T.hiz, T.parl, T.durum, T.mod, T.slayt, T.hava, T.ack, T.rDurum, T.liste]);
+      tumVerileriGuncelle();
     });
 
     client.on("message", (topic, payload) => {
-      const veri = decoder.decode(payload).trim();
-
-      if (topic === TOPIC_RESIM_ACK) {
-        if (ackCozucu && (veri === ackBeklenen || veri.startsWith("ERR:"))) ackCozucu(veri);
+      const v = decoder.decode(payload).trim();
+      if (topic === T.ack) { if (ackCozucu && (v === ackBeklenen || v.startsWith("ERR:"))) ackCozucu(v); return; }
+      if (topic === T.liste && v.length >= 5) {
+        for (let i = 0; i < 5; i++) slotDurum[i] = (v[i] === "1");
+        if (!ilkListeGeldi) { ilkListeGeldi = true; if (!kullaniciSlotSecti) ilkBosSlotaGec(); else slotArayuzuGuncelle(); }
+        else slotArayuzuGuncelle();
         return;
       }
-      if (topic === TOPIC_RESIM_LISTE && veri.length >= 5) {
-        for (let i = 0; i < 5; i++) slotDurum[i] = (veri[i] === "1");
-        slotArayuzuGuncelle();
-        return;
-      }
-      if (topic === TOPIC_MESAJ) sonEl.textContent = "Ekrandaki güncel mesaj: " + veri;
-      else if (topic === TOPIC_HAVA) havaEl.textContent = veri;
-      else if (topic === TOPIC_HIZ) { hizSlider.value = veri; hizDeger.textContent = veri + " / 10"; }
-      else if (topic === TOPIC_PARLAKLIK) { parlSlider.value = veri; parlDeger.textContent = veri + " / 15"; }
-      else if (topic === TOPIC_SLAYT_SURE) { slaytSlider.value = veri; slaytDeger.textContent = veri + " sn"; }
-      else if (topic === TOPIC_DURUM) durumButonGuncelle(veri);
-      else if (topic === TOPIC_MOD) modButonGuncelle(veri);
-      else if (topic === TOPIC_RESIM_DURUM) resimDurumEl.textContent = "Cihaz: " + veri;
+      if (topic === T.mesaj) $("sonMesaj").textContent = "Ekrandaki mesaj: " + v;
+      else if (topic === T.hava) $("havaBilgi").textContent = v;
+      else if (topic === T.hiz) { $("hizSlider").value = v; $("hizDeger").textContent = v + " / 10"; }
+      else if (topic === T.parl) { $("parlaklikSlider").value = v; $("parlaklikDeger").textContent = v + " / 15"; }
+      else if (topic === T.slayt) { $("slaytSlider").value = v; $("slaytDeger").textContent = v + " sn"; }
+      else if (topic === T.durum) durumButonGuncelle(v);
+      else if (topic === T.mod) modButonGuncelle(v);
+      else if (topic === T.rDurum) $("resimDurum").textContent = "Cihaz: " + v;
     });
 
-    client.on("reconnect", () => { durumEl.textContent = "Yeniden bağlanılıyor..."; durumEl.style.color = "#ffc107"; kontrolleriAyarla(false); });
-    client.on("error", () => { durumEl.textContent = "Bağlantı Hatası!"; durumEl.style.color = "#ff5252"; kontrolleriAyarla(false); });
+    client.on("reconnect", () => { $("durum").textContent = "Yeniden bağlanılıyor..."; $("durum").style.color = "#ffc107"; kontrolleriAyarla(false); });
+    client.on("error", () => { $("durum").textContent = "Bağlantı Hatası!"; $("durum").style.color = "#ff5252"; kontrolleriAyarla(false); });
 
     function mesajGonder() {
-      const metin = kutuEl.value.trim();
-      if (!metin || !client.connected) return;
-      client.publish(TOPIC_MESAJ, metin, { retain: true });
-      if (aktifMod === "SAAT_HAVA" || aktifMod === "RESIM" || aktifMod === "SLAYT" || aktifMod === "ALBUM") modGonder("DONGU");
+      const m = $("mesajKutusu").value.trim(); if (!m || !client.connected) return;
+      client.publish(T.mesaj, m, { retain: true });
+      if (aktifMod !== "DONGU" && aktifMod !== "MESAJ") modGonder("DONGU");
       if (aktifDurum !== "OYNAT") durumGonder("OYNAT");
-      kutuEl.value = "";
+      $("mesajKutusu").value = "";
     }
-    function modGonder(yeniMod) { if (!client.connected) return; modButonGuncelle(yeniMod); client.publish(TOPIC_MOD, yeniMod, { retain: true }); }
-    function durumGonder(yeniDurum) { if (!client.connected) return; durumButonGuncelle(yeniDurum); client.publish(TOPIC_DURUM, yeniDurum, { retain: true }); }
+    function modGonder(m) { if (client.connected) { modButonGuncelle(m); client.publish(T.mod, m, { retain: true }); } }
+    function durumGonder(d) { if (client.connected) { durumButonGuncelle(d); client.publish(T.durum, d, { retain: true }); } }
 
-    slaytSlider.addEventListener("input", () => slaytDeger.textContent = slaytSlider.value + " sn");
-    slaytSlider.addEventListener("change", () => { if (client.connected) client.publish(TOPIC_SLAYT_SURE, slaytSlider.value, { retain: true }); });
-    hizSlider.addEventListener("input", () => hizDeger.textContent = hizSlider.value + " / 10");
-    hizSlider.addEventListener("change", () => { if (client.connected) client.publish(TOPIC_HIZ, hizSlider.value, { retain: true }); });
-    parlSlider.addEventListener("input", () => parlDeger.textContent = parlSlider.value + " / 15");
-    parlSlider.addEventListener("change", () => { if (client.connected) client.publish(TOPIC_PARLAKLIK, parlSlider.value, { retain: true }); });
-    kutuEl.addEventListener("keypress", (e) => { if (e.key === "Enter") mesajGonder(); });
+    $("slaytSlider").addEventListener("input", () => $("slaytDeger").textContent = $("slaytSlider").value + " sn");
+    $("slaytSlider").addEventListener("change", () => { if (client.connected) client.publish(T.slayt, $("slaytSlider").value, { retain: true }); });
+    $("hizSlider").addEventListener("input", () => $("hizDeger").textContent = $("hizSlider").value + " / 10");
+    $("hizSlider").addEventListener("change", () => { if (client.connected) client.publish(T.hiz, $("hizSlider").value, { retain: true }); });
+    $("parlaklikSlider").addEventListener("input", () => $("parlaklikDeger").textContent = $("parlaklikSlider").value + " / 15");
+    $("parlaklikSlider").addEventListener("change", () => { if (client.connected) client.publish(T.parl, $("parlaklikSlider").value, { retain: true }); });
+    $("mesajKutusu").addEventListener("keypress", (e) => { if (e.key === "Enter") mesajGonder(); });
   </script>
 </body>
 </html>
